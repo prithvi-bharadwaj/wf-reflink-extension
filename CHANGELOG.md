@@ -30,7 +30,22 @@ Skip internal refactors and test-only commits unless they change behavior.
 
 ## [Unreleased]
 
-(nothing yet)
+### Added
+
+- `npm run install:app` — one-command build + install to `/Applications` + launch
+- "Start at login" toggle in the tray menu (packaged app only)
+- "Tap vs hold cutoff" tray setting (200–700ms, default 350ms) for matching Wispr Flow's press-style detection
+
+### Changed
+
+- one hotkey now covers both Wispr Flow press styles: quick tap starts hands-free (tap again to stop), press-and-hold is push-to-talk — replaces the separate hold/toggle bindings (existing settings migrate automatically)
+- pressing the hotkey while a session is waiting for a transcription starts a fresh session instead of being ignored for up to 15s
+- a transcription with no trigger phrases now ends an empty session immediately instead of leaving RefLink armed for 15s
+- login-item auto-registration only happens from the packaged app, never from `npm run dev`
+
+### Fixed
+
+- releasing a modifier (e.g. ⌥) before the main key no longer leaves the hotkey stuck "held"
 
 ## [0.1.0] - 2026-04-25
 

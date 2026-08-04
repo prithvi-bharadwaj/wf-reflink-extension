@@ -25,7 +25,7 @@ It's a small thing that removes a paper cut I hit constantly. Sharing it in case
 - **Two paste modes**
   - *Segmented* — references land inline, exactly where you said the trigger word
   - *Batch* — text first, images appended at the end (fallback for stubborn apps)
-- **Configurable hotkeys** — hold mode (press-and-hold) or toggle mode (tap to start/stop)
+- **One hotkey, both press styles** — record your Wispr Flow key once; tap-to-toggle and press-and-hold are auto-detected, just like Wispr itself
 - **Menu-bar only** — no Dock icon. The tray glyph is `[ ]` while idle; the dot pulses while waiting for a copy and stays solid once the queue has refs
 - **Tunable paste delay** — adjust timing if an app drops keystrokes
 
@@ -48,11 +48,11 @@ Grant Accessibility access when macOS prompts: `System Settings → Privacy & Se
 ## Build a real `.app`
 
 ```bash
-npm run build
-# → dist/RefLink-darwin-arm64/RefLink.app
+npm run install:app
+# builds → quits any running copy → installs /Applications/RefLink.app → launches it
 ```
 
-Drag `RefLink.app` into `/Applications` and launch from Spotlight. It auto-registers as a login item on first launch (hidden, menu-bar only) and runs the welcome tour the first time.
+(Or `npm run build` for just the bundle in `dist/RefLink-darwin-arm64/`.) The installed app auto-registers as a login item on first launch (hidden, menu-bar only) — so it's always running when Wispr Flow is — and runs the welcome tour the first time. Login-item registration only happens from the packaged app, never from `npm run dev`.
 
 The build pipeline regenerates `icon.icns` from [scripts/make-icon.js](scripts/make-icon.js) every time, so the bracket-dot identity stays in sync with the tray glyph.
 
@@ -97,25 +97,26 @@ Don't take my word for it — it's ~5k lines of plain JavaScript; [src/](src/) i
 
 ## Hotkeys
 
-Click the tray icon to configure:
+Click the tray icon → **Hotkey** and record the same key you use for Wispr Flow (default: `⌥ Space`). Both of Wispr's press styles then work with no further setup:
 
-- **Hold mode** — hold while dictating, release to end. Unbound by default — record whatever key you use for Wispr Flow hold-to-talk (e.g. `Fn`).
-- **Toggle mode** — tap to start, tap again to stop. Default: `⌥ Space`.
+- **Tap** — quick press starts hands-free recording; press again to stop.
+- **Press and hold** — dictate while held, release to end.
 
-Press `Esc` in the recorder dialog to cancel.
+RefLink tells them apart by press duration. The cutoff defaults to 350ms; if RefLink ever disagrees with Wispr about which style you used, adjust **Tap vs hold cutoff** in the tray menu to match Wispr's behavior. Press `Esc` in the recorder dialog to cancel.
 
 ## Architecture
 
 ```
 KeyListener (uiohook-napi)
    │
-   ├── hold-down / toggle-press (1st)
-   │     └─→ Session.startIfWisprRunning
-   │           ├─ Wispr running? → clear queue, set active
-   │           └─ else → ignore
+   ├── key-down (idle) ──→ Session.startIfWisprRunning
+   │                          ├─ Wispr running? → clear queue, set active
+   │                          └─ else → ignore
    │
-   └── hold-up / toggle-press (2nd)
-         └─→ Session.arm() — wait ≤15s for Wispr's transcription
+   ├── key-up after long hold ──→ Session.arm()   (push-to-talk release)
+   ├── key-up after quick tap ──→ keep collecting (hands-free started)
+   └── key-down (collecting) ──→ Session.arm()    (hands-free stop tap)
+                                    └─ wait ≤15s for Wispr's transcription
 
 ClipboardEngine (100ms poll)
    │

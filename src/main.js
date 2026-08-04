@@ -33,7 +33,11 @@ let wisprRunning = false;
 let wisprPollTimer = null;
 
 app.dock?.hide();
-app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true });
+// Auto-start at login so RefLink is always up when Wispr Flow is. Only from
+// the packaged .app — in dev this would register the bare Electron binary.
+if (app.isPackaged) {
+  app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true });
+}
 
 app.whenReady().then(() => {
   settings = settingsStore.load();
@@ -62,10 +66,9 @@ app.whenReady().then(() => {
     onSessionStart: () => engine.resync(),
   });
 
-  keyListener.setHotkeys(settings);
-  keyListener.on('hold:down', () => session.startIfWisprRunning());
-  keyListener.on('hold:up', () => session.arm());
-  keyListener.on('toggle:press', () => session.togglePress());
+  keyListener.setHotkey(settings.hotkey);
+  keyListener.on('key:down', () => session.keyDown());
+  keyListener.on('key:up', () => session.keyUp());
 
   createTray();
   engine.start();
@@ -86,9 +89,9 @@ function runOnboarding(markShown) {
     keyListener,
     tray,
     getSettings: () => settings,
-    onHotkeySet: (which, hotkey) => {
-      settings = settingsStore.setHotkey(settings, which, hotkey);
-      keyListener.setHotkeys(settings);
+    onHotkeySet: (hotkey) => {
+      settings = settingsStore.setHotkey(settings, hotkey);
+      keyListener.setHotkey(settings.hotkey);
       updateTray();
     },
     onAccessibilityChange: () => updateTray(),
@@ -152,9 +155,6 @@ function updateTray() {
       : armed
         ? `Armed — waiting for transcription  |  ${texts} text  ${imgs} img`
         : `Collecting  |  ${texts} text  ${imgs} img`;
-  const holdLabel = buildLabel(settings.hold);
-  const toggleLabel = buildLabel(settings.toggle);
-
   const items = [
     { label: status, enabled: false },
     { type: 'separator' },
@@ -169,8 +169,8 @@ function updateTray() {
   }
 
   items.push(
-    { label: `Hold:   ${holdLabel}`, click: () => changeHotkey('hold'), enabled: !!started },
-    { label: `Toggle: ${toggleLabel}`, click: () => changeHotkey('toggle'), enabled: !!started },
+    { label: `Hotkey: ${buildLabel(settings.hotkey)}  (tap or hold)`, click: changeHotkey, enabled: !!started },
+    { label: `Tap vs hold cutoff: ${settings.holdThresholdMs}ms`, submenu: buildHoldThresholdSubmenu() },
     { type: 'separator' },
     { label: 'Paste mode', submenu: buildPasteModeSubmenu() },
     { label: `Paste delay: ${settings.pasteDelayMs}ms`, submenu: buildPasteDelaySubmenu() },
@@ -180,8 +180,21 @@ function updateTray() {
     { label: 'Clear queue', click: () => { queue.clear(); updateTray(); } },
     { type: 'separator' },
     { label: 'Welcome tour…', click: () => runOnboarding(false) },
-    { label: 'Quit', click: () => app.quit() }
   );
+
+  if (app.isPackaged) {
+    items.push({
+      label: 'Start at login',
+      type: 'checkbox',
+      checked: app.getLoginItemSettings().openAtLogin,
+      click: (item) => {
+        app.setLoginItemSettings({ openAtLogin: item.checked, openAsHidden: true });
+        updateTray();
+      },
+    });
+  }
+
+  items.push({ label: 'Quit', click: () => app.quit() });
 
   tray.setContextMenu(Menu.buildFromTemplate(items));
 }
@@ -205,6 +218,15 @@ function buildPasteDelaySubmenu() {
     type: 'radio',
     checked: settings.pasteDelayMs === ms,
     click: () => setSetting('pasteDelayMs', ms),
+  }));
+}
+
+function buildHoldThresholdSubmenu() {
+  return settingsStore.HOLD_THRESHOLD_OPTIONS.map((ms) => ({
+    label: `${ms}ms — ${ms <= 300 ? 'short' : ms <= 350 ? 'default' : 'long'} press counts as hold`,
+    type: 'radio',
+    checked: settings.holdThresholdMs === ms,
+    click: () => setSetting('holdThresholdMs', ms),
   }));
 }
 
@@ -246,13 +268,13 @@ function retryKeyListener() {
   updateTray();
 }
 
-async function changeHotkey(which) {
-  const result = await recordHotkey({ keyListener, which });
+async function changeHotkey() {
+  const result = await recordHotkey({ keyListener });
   if (!result) return;
-  settings = settingsStore.setHotkey(settings, which, result);
-  keyListener.setHotkeys(settings);
+  settings = settingsStore.setHotkey(settings, result);
+  keyListener.setHotkey(settings.hotkey);
   updateTray();
-  notify('RefLink', `${which} set to ${result.label}`);
+  notify('RefLink', `Hotkey set to ${result.label} — tap or hold, like Wispr Flow`);
 }
 
 function notify(title, body) {

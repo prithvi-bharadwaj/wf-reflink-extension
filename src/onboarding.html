@@ -472,21 +472,14 @@
       <div class="hero-body">
         <div class="step-label">Step 4 of 4 · Your keys</div>
         <h1>Teach me your Wispr key.</h1>
-        <p>RefLink watches for a key to know when you're dictating. Record whatever you use for Wispr Flow — hold-to-talk, or a tap-to-toggle.</p>
+        <p>Record the same hotkey you use for Wispr Flow. Both press styles work automatically — <em>tap</em> to start hands-free (tap again to stop), or <em>press and hold</em> to talk.</p>
         <div class="hotkey-rows">
           <div class="hotkey-row">
             <div class="hotkey-info">
-              <div class="hotkey-label-sm">Hold mode · press + dictate + release</div>
-              <div class="hotkey-value" id="hold-value">Fn (tap to record)</div>
+              <div class="hotkey-label-sm">Wispr Flow hotkey · tap or hold</div>
+              <div class="hotkey-value" id="hotkey-value">⌥ Space</div>
             </div>
-            <button class="btn" data-action="record-hold">Record</button>
-          </div>
-          <div class="hotkey-row">
-            <div class="hotkey-info">
-              <div class="hotkey-label-sm">Toggle mode · tap to start, tap to stop</div>
-              <div class="hotkey-value" id="toggle-value">⌥ Space</div>
-            </div>
-            <button class="btn" data-action="record-toggle">Record</button>
+            <button class="btn" data-action="record-hotkey">Record</button>
           </div>
         </div>
       </div>
@@ -530,8 +523,7 @@
         case 'finish': ipcRenderer.send('onboarding:close'); break;
         case 'open-accessibility':  ipcRenderer.send('onboarding:open-accessibility'); break;
         case 'check-accessibility': ipcRenderer.send('onboarding:check-accessibility'); break;
-        case 'record-hold':   ipcRenderer.send('onboarding:record-hotkey', { which: 'hold' }); break;
-        case 'record-toggle': ipcRenderer.send('onboarding:record-hotkey', { which: 'toggle' }); break;
+        case 'record-hotkey': ipcRenderer.send('onboarding:record-hotkey'); break;
       }
     });
 
@@ -542,8 +534,7 @@
     });
 
     ipcRenderer.on('onboarding:init', (_e, payload) => {
-      if (payload.holdLabel)   document.getElementById('hold-value').textContent   = payload.holdLabel;
-      if (payload.toggleLabel) document.getElementById('toggle-value').textContent = payload.toggleLabel;
+      if (payload.hotkeyLabel) document.getElementById('hotkey-value').textContent = payload.hotkeyLabel;
       positionTrayAndArrow(payload.trayBounds);
     });
 
@@ -623,8 +614,8 @@
       }
     });
 
-    ipcRenderer.on('onboarding:hotkey-captured', (_e, { which, label }) => {
-      const el = document.getElementById(which + '-value');
+    ipcRenderer.on('onboarding:hotkey-captured', (_e, { label }) => {
+      const el = document.getElementById('hotkey-value');
       if (el) {
         el.textContent = label;
         el.classList.remove('unbound');

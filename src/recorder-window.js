@@ -4,7 +4,7 @@ const { buildLabel } = require('./hotkey-label');
 
 // Opens a small modal-ish window, switches the KeyListener into recording mode,
 // and resolves with the captured hotkey (or null if cancelled/window closed).
-function recordHotkey({ keyListener, which }) {
+function recordHotkey({ keyListener }) {
   return new Promise((resolve) => {
     const win = new BrowserWindow({
       width: 320,
@@ -24,7 +24,7 @@ function recordHotkey({ keyListener, which }) {
     win.setMenu(null);
     win.loadFile(path.join(__dirname, 'recorder.html'));
 
-    const title = which === 'hold' ? 'Recording HOLD key…' : 'Recording TOGGLE key…';
+    const title = 'Press your Wispr Flow key…';
 
     let settled = false;
     const finish = (result) => {

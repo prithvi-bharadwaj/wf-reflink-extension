@@ -60,7 +60,7 @@ function openOnboarding({ keyListener, tray, getSettings, onHotkeySet, onAccessi
       }
     });
 
-    on('onboarding:record-hotkey', async (_e, { which }) => {
+    on('onboarding:record-hotkey', async () => {
       if (!keyListener.started) {
         if (!win.isDestroyed()) {
           win.webContents.send('onboarding:accessibility-state', { granted: false });
@@ -68,12 +68,12 @@ function openOnboarding({ keyListener, tray, getSettings, onHotkeySet, onAccessi
         return;
       }
       if (!win.isDestroyed()) win.hide();
-      const result = await recordHotkey({ keyListener, which });
+      const result = await recordHotkey({ keyListener });
       if (!win.isDestroyed()) win.show();
       if (result) {
-        onHotkeySet?.(which, result);
+        onHotkeySet?.(result);
         if (!win.isDestroyed()) {
-          win.webContents.send('onboarding:hotkey-captured', { which, label: result.label });
+          win.webContents.send('onboarding:hotkey-captured', { label: result.label });
         }
       }
     });
@@ -86,8 +86,7 @@ function openOnboarding({ keyListener, tray, getSettings, onHotkeySet, onAccessi
         if (b && b.width) trayBounds = { x: b.x, y: b.y, width: b.width, height: b.height };
       } catch (_) { /* getBounds can fail if tray not laid out yet */ }
       win.webContents.send('onboarding:init', {
-        holdLabel: s.hold.label,
-        toggleLabel: s.toggle.label,
+        hotkeyLabel: s.hotkey.label,
         trayBounds,
         screenWidth: width,
       });
