@@ -49,6 +49,14 @@ tapHolder = tap
 let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
 CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
 CGEvent.tapEnable(tap: tap, enable: true)
+
+// If RefLink dies without killing us (crash, force-quit), we get reparented
+// to launchd — exit rather than keep a zombie event tap around.
+let orphanCheck = DispatchSource.makeTimerSource()
+orphanCheck.schedule(deadline: .now() + 5, repeating: 5)
+orphanCheck.setEventHandler { if getppid() == 1 { exit(0) } }
+orphanCheck.resume()
+
 print("ready")
 fflush(stdout)
 CFRunLoopRun()
