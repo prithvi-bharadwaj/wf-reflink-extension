@@ -19,7 +19,12 @@ const DEFAULT_TRIGGERS = Object.freeze([
   'embedded link', 'embedded links', 'embedded image', 'embedded images',
 ]);
 
+const HOTKEY_SOURCES = Object.freeze(['wispr', 'manual']);
+
 const DEFAULTS = Object.freeze({
+  // 'wispr' = read Wispr Flow's own config and adopt its dictation hotkeys;
+  // 'manual' = use the recorded `hotkey` below.
+  hotkeySource: 'wispr',
   hotkey: Object.freeze({ keycode: 57, alt: true, ctrl: false, meta: false, shift: false, label: '⌥ Space' }),
   holdThresholdMs: 350,
   pasteMode: 'segmented',
@@ -30,10 +35,16 @@ const DEFAULTS = Object.freeze({
 
 // Pre-0.2 settings had separate `hold` and `toggle` bindings. Fold them into
 // the single hotkey: prefer whichever was actually bound (hold wins).
+// keycode 0 is VC_UNDEFINED — the artifact of trying to record a key uiohook
+// can't see (Fn) — so treat it as unbound.
+function bound(h) {
+  return h && h.keycode != null && h.keycode !== 0;
+}
+
 function migrateHotkey(parsed) {
-  if (parsed.hotkey && parsed.hotkey.keycode != null) return parsed.hotkey;
-  if (parsed.hold && parsed.hold.keycode != null) return parsed.hold;
-  if (parsed.toggle && parsed.toggle.keycode != null) return parsed.toggle;
+  if (bound(parsed.hotkey)) return parsed.hotkey;
+  if (bound(parsed.hold)) return parsed.hold;
+  if (bound(parsed.toggle)) return parsed.toggle;
   return DEFAULTS.hotkey;
 }
 
@@ -52,6 +63,7 @@ function load() {
       ? Object.freeze(normalizeTriggers(parsed.triggers))
       : DEFAULTS.triggers;
     return Object.freeze({
+      hotkeySource: HOTKEY_SOURCES.includes(parsed.hotkeySource) ? parsed.hotkeySource : DEFAULTS.hotkeySource,
       hotkey: Object.freeze({ ...DEFAULTS.hotkey, ...migrateHotkey(parsed) }),
       holdThresholdMs,
       pasteMode,

@@ -97,12 +97,18 @@ Don't take my word for it — it's ~5k lines of plain JavaScript; [src/](src/) i
 
 ## Hotkeys
 
-Click the tray icon → **Hotkey** and record the same key you use for Wispr Flow (default: `⌥ Space`). Both of Wispr's press styles then work with no further setup:
+**By default, RefLink reads Wispr Flow's own settings** (`~/Library/Application Support/Wispr Flow/config.json`) and follows its dictation hotkeys — both the push-to-talk key and the hands-free key — re-syncing automatically whenever you change them in Wispr Flow. No setup, no mismatch.
+
+Both press styles work on every synced key:
 
 - **Tap** — quick press starts hands-free recording; press again to stop.
 - **Press and hold** — dictate while held, release to end.
 
-RefLink tells them apart by press duration. The cutoff defaults to 350ms; if RefLink ever disagrees with Wispr about which style you used, adjust **Tap vs hold cutoff** in the tray menu to match Wispr's behavior. Press `Esc` in the recorder dialog to cancel.
+RefLink tells them apart by press duration. The cutoff defaults to 350ms; if RefLink ever disagrees with Wispr about which style you used, adjust **Tap vs hold cutoff** in the tray menu.
+
+Prefer a dedicated key? Tray → **Hotkey source** → **Record manual hotkey…** switches to manual mode (press `Esc` in the recorder to cancel); switch back to **Sync with Wispr Flow** any time.
+
+**The Fn/Globe key** (Wispr's default) is invisible to normal key hooks — macOS only reports it as a modifier-flags change. RefLink ships a tiny Swift helper (`bin/reflink-fn-watcher`, built from [scripts/fn-watcher.swift](scripts/fn-watcher.swift) during `npm run build`) that watches Fn through a listen-only event tap. It runs as a child process and reuses RefLink's Accessibility grant. One limitation: `Fn`+`<other key>` combos can't be watched and are skipped with a notification — bare `Fn` is fine.
 
 ## Architecture
 

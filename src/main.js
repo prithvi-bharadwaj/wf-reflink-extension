@@ -1,4 +1,5 @@
 const { app, Tray, Menu, Notification, shell } = require('electron');
+const fs = require('fs');
 const { ClipboardEngine } = require('./clipboard-engine');
 const { ReferenceQueue } = require('./reference-queue');
 const { TranscriptionDetector } = require('./transcription-detector');
@@ -11,8 +12,9 @@ const { openOnboarding } = require('./onboarding-window');
 const { openTriggerManager } = require('./trigger-window');
 const counterWindow = require('./counter-window');
 const wispr = require('./wispr-process');
+const wisprConfig = require('./wispr-config');
+const { FnWatcher } = require('./fn-watcher');
 const settingsStore = require('./settings');
-const { buildLabel } = require('./hotkey-label');
 const { makeIdleIcon, makeActiveIcon, makeWaitingFrames } = require('./icons');
 
 let tray = null;
@@ -31,6 +33,11 @@ let waitingTimer = null;
 let waitingFrameIdx = 0;
 let wisprRunning = false;
 let wisprPollTimer = null;
+let fnWatcher = null;
+// What the listener layer is actually matching right now, for the tray menu.
+let hotkeyStatus = { source: 'manual', labels: [], signature: '' };
+let syncFailureNotified = false;
+let fnFailureNotified = false;
 
 app.dock?.hide();
 // Auto-start at login so RefLink is always up when Wispr Flow is. Only from
@@ -66,9 +73,9 @@ app.whenReady().then(() => {
     onSessionStart: () => engine.resync(),
   });
 
-  keyListener.setHotkey(settings.hotkey);
   keyListener.on('key:down', () => session.keyDown());
   keyListener.on('key:up', () => session.keyUp());
+  applyHotkeys();
 
   createTray();
   engine.start();
@@ -77,12 +84,78 @@ app.whenReady().then(() => {
   pollWispr();
   wisprPollTimer = setInterval(pollWispr, 1500);
 
+  // Wispr rewrites its config on any settings change; re-sync our bindings
+  // when that happens. applyHotkeys() no-ops unless the shortcuts changed.
+  fs.watchFile(wisprConfig.configPath(), { interval: 2000 }, () => applyHotkeys());
+
   if (!settings.onboardingShown) {
     runOnboarding(true);
   } else if (!keyListener.started) {
     notify('RefLink', 'Needs Accessibility permission. Open menu → Grant access.');
   }
 });
+
+// Point the listener layer at the right bindings for the current source.
+// 'wispr' reads Wispr Flow's config; anything it can't parse (or a missing
+// config) falls back to the manually recorded hotkey.
+function applyHotkeys(force = false) {
+  let next = null;
+
+  if (settings.hotkeySource === 'wispr') {
+    const { ok, bindings } = wisprConfig.readDictationBindings();
+    const usable = bindings.filter((b) => b.binding);
+    if (ok && usable.length > 0) {
+      next = {
+        source: 'wispr',
+        uiohook: usable.filter((b) => !b.binding.fnOnly).map((b) => b.binding),
+        needsFn: usable.some((b) => b.binding.fnOnly),
+        labels: usable.map((b) => b.binding.label),
+        unsupported: bindings.filter((b) => !b.binding).map((b) => b.combo),
+      };
+    } else if (!syncFailureNotified) {
+      syncFailureNotified = true;
+      notify('RefLink', 'Could not read Wispr Flow hotkeys — using the manual hotkey instead.');
+    }
+  }
+
+  if (!next) {
+    next = {
+      source: 'manual',
+      uiohook: [settings.hotkey],
+      needsFn: false,
+      labels: [settingsStore.hotkeyLabel(settings.hotkey)],
+      unsupported: [],
+    };
+  }
+
+  const signature = JSON.stringify([next.source, next.uiohook, next.needsFn]);
+  if (!force && signature === hotkeyStatus.signature) return;
+
+  keyListener.setHotkeys(next.uiohook);
+  if (next.needsFn) startFnWatcher();
+  else fnWatcher?.stop();
+  hotkeyStatus = { source: next.source, labels: next.labels, signature };
+  if (next.unsupported.length > 0) {
+    notify('RefLink', `Some Wispr Flow shortcuts use keys RefLink can't watch (Fn combos) — skipped: ${next.unsupported.join(', ')}`);
+  }
+  updateTray();
+}
+
+function startFnWatcher() {
+  if (!fnWatcher) {
+    fnWatcher = new FnWatcher();
+    // The Fn key and the uiohook keys drive the same session; guard against
+    // firing while we're synthesizing pastes or recording a hotkey.
+    fnWatcher.on('key:down', () => { if (!keyListener.suspended && !keyListener.recording) session.keyDown(); });
+    fnWatcher.on('key:up', () => { if (!keyListener.suspended && !keyListener.recording) session.keyUp(); });
+    fnWatcher.on('failed', () => {
+      if (fnFailureNotified) return;
+      fnFailureNotified = true;
+      notify('RefLink', 'Fn-key helper failed to start — check Accessibility permission, or record a manual hotkey.');
+    });
+  }
+  fnWatcher.start();
+}
 
 function runOnboarding(markShown) {
   openOnboarding({
@@ -91,8 +164,8 @@ function runOnboarding(markShown) {
     getSettings: () => settings,
     onHotkeySet: (hotkey) => {
       settings = settingsStore.setHotkey(settings, hotkey);
-      keyListener.setHotkey(settings.hotkey);
-      updateTray();
+      settings = settingsStore.setField(settings, 'hotkeySource', 'manual');
+      applyHotkeys(true);
     },
     onAccessibilityChange: () => updateTray(),
   }).then(() => {
@@ -168,8 +241,15 @@ function updateTray() {
     );
   }
 
+  const hotkeySummary = hotkeyStatus.labels.join(' · ') || '(none)';
   items.push(
-    { label: `Hotkey: ${buildLabel(settings.hotkey)}  (tap or hold)`, click: changeHotkey, enabled: !!started },
+    {
+      label: hotkeyStatus.source === 'wispr'
+        ? `Hotkeys: ${hotkeySummary} — synced from Wispr Flow`
+        : `Hotkey: ${hotkeySummary}  (manual)`,
+      enabled: false,
+    },
+    { label: 'Hotkey source', submenu: buildHotkeySourceSubmenu(started) },
     { label: `Tap vs hold cutoff: ${settings.holdThresholdMs}ms`, submenu: buildHoldThresholdSubmenu() },
     { type: 'separator' },
     { label: 'Paste mode', submenu: buildPasteModeSubmenu() },
@@ -219,6 +299,26 @@ function buildPasteDelaySubmenu() {
     checked: settings.pasteDelayMs === ms,
     click: () => setSetting('pasteDelayMs', ms),
   }));
+}
+
+function buildHotkeySourceSubmenu(started) {
+  return [
+    {
+      label: 'Sync with Wispr Flow (automatic)',
+      type: 'radio',
+      checked: settings.hotkeySource === 'wispr',
+      click: () => { setSetting('hotkeySource', 'wispr'); syncFailureNotified = false; applyHotkeys(true); },
+    },
+    {
+      label: `Manual: ${settingsStore.hotkeyLabel(settings.hotkey)}`,
+      type: 'radio',
+      checked: settings.hotkeySource === 'manual',
+      click: () => { setSetting('hotkeySource', 'manual'); applyHotkeys(true); },
+    },
+    { type: 'separator' },
+    { label: 'Record manual hotkey…', click: changeHotkey, enabled: !!started },
+    { label: 'Re-sync from Wispr Flow now', click: () => { syncFailureNotified = false; applyHotkeys(true); } },
+  ];
 }
 
 function buildHoldThresholdSubmenu() {
@@ -272,8 +372,8 @@ async function changeHotkey() {
   const result = await recordHotkey({ keyListener });
   if (!result) return;
   settings = settingsStore.setHotkey(settings, result);
-  keyListener.setHotkey(settings.hotkey);
-  updateTray();
+  settings = settingsStore.setField(settings, 'hotkeySource', 'manual');
+  applyHotkeys(true);
   notify('RefLink', `Hotkey set to ${result.label} — tap or hold, like Wispr Flow`);
 }
 
@@ -294,9 +394,11 @@ async function pollWispr() {
 app.on('will-quit', () => {
   stopWaitingAnim();
   keyListener?.stop();
+  fnWatcher?.stop();
   engine?.stop();
   counterWindow.destroy();
   if (wisprPollTimer) clearInterval(wisprPollTimer);
+  fs.unwatchFile(wisprConfig.configPath());
 });
 
 app.on('window-all-closed', (e) => e.preventDefault());

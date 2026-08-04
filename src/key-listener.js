@@ -35,10 +35,10 @@ function matches(hotkey, e) {
 class KeyListener extends EventEmitter {
   constructor() {
     super();
-    this.hotkey = null;
+    this.hotkeys = []; // several bindings can be active (e.g. Wispr's ptt + popo)
     this.recording = false;
     this.suspended = false; // ignore events while we're synthesizing Cmd+V etc.
-    this._held = false;
+    this._heldKeycode = null;
 
     uIOhook.on('keydown', (e) => this._onDown(e));
     uIOhook.on('keyup', (e) => this._onUp(e));
@@ -58,10 +58,10 @@ class KeyListener extends EventEmitter {
     this.started = false;
   }
 
-  setHotkey(hotkey) {
-    this.hotkey = hotkey;
-    // Reset any in-flight press state when the binding changes.
-    this._held = false;
+  setHotkeys(hotkeys) {
+    this.hotkeys = (hotkeys || []).filter((h) => h && h.keycode != null);
+    // Reset any in-flight press state when the bindings change.
+    this._heldKeycode = null;
   }
 
   beginRecording() { this.recording = true; }
@@ -76,9 +76,9 @@ class KeyListener extends EventEmitter {
       return;
     }
 
-    if (matches(this.hotkey, e)) {
-      if (!this._held) {
-        this._held = true;
+    if (this.hotkeys.some((h) => matches(h, e))) {
+      if (this._heldKeycode == null) {
+        this._heldKeycode = e.keycode;
         this.emit('key:down');
       }
       // else: OS auto-repeat while held — ignore.
@@ -91,8 +91,8 @@ class KeyListener extends EventEmitter {
     // Match keyup by keycode alone: if the hotkey has modifiers (⌥ Space) and
     // the user releases the modifier first, the main key's keyup arrives with
     // altKey=false and a strict match would leave us stuck "held".
-    if (this._held && this.hotkey && this.hotkey.keycode === e.keycode) {
-      this._held = false;
+    if (this._heldKeycode === e.keycode) {
+      this._heldKeycode = null;
       this.emit('key:up');
     }
   }

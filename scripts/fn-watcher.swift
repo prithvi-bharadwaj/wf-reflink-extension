@@ -1,0 +1,54 @@
+// Tiny helper that watches the Fn (Globe) key and prints "down"/"up" lines.
+//
+// RefLink's key hook (libuiohook) never sees Fn: macOS delivers it only as a
+// kCGEventFlagsChanged event and libuiohook's darwin handler has no branch
+// for kVK_Function. This helper fills that gap with a listen-only CGEventTap.
+// It runs as a child process of RefLink, so it reuses RefLink's Accessibility
+// grant (TCC attributes the tap to the responsible app).
+//
+// Build: swiftc -O scripts/fn-watcher.swift -o bin/reflink-fn-watcher
+
+import CoreGraphics
+import Foundation
+
+let kVK_Function: Int64 = 63
+var tapHolder: CFMachPort? = nil
+
+func callback(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent,
+              refcon: UnsafeMutableRawPointer?) -> Unmanaged<CGEvent>? {
+    if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+        if let tap = tapHolder {
+            CGEvent.tapEnable(tap: tap, enable: true)
+        }
+        return Unmanaged.passUnretained(event)
+    }
+    if type == .flagsChanged,
+       event.getIntegerValueField(.keyboardEventKeycode) == kVK_Function {
+        print(event.flags.contains(.maskSecondaryFn) ? "down" : "up")
+        fflush(stdout)
+    }
+    return Unmanaged.passUnretained(event)
+}
+
+let mask = CGEventMask(1 << CGEventType.flagsChanged.rawValue)
+
+guard let tap = CGEvent.tapCreate(
+    tap: .cgSessionEventTap,
+    place: .headInsertEventTap,
+    options: .listenOnly,
+    eventsOfInterest: mask,
+    callback: callback,
+    userInfo: nil
+) else {
+    // No Accessibility permission (or tap creation otherwise failed).
+    FileHandle.standardError.write("tap-failed\n".data(using: .utf8)!)
+    exit(1)
+}
+tapHolder = tap
+
+let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
+CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
+CGEvent.tapEnable(tap: tap, enable: true)
+print("ready")
+fflush(stdout)
+CFRunLoopRun()

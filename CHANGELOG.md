@@ -32,6 +32,9 @@ Skip internal refactors and test-only commits unless they change behavior.
 
 ### Added
 
+- hotkeys now sync automatically from Wispr Flow's own settings (`config.json` → `ptt` and `popo` shortcuts), live-updating when you change them in Wispr Flow; manual mode still available via tray → Hotkey source
+- Fn/Globe key support via a small Swift helper (`bin/reflink-fn-watcher`) — Wispr's default dictation key was previously invisible to RefLink's key hook
+
 - `npm run install:app` — one-command build + install to `/Applications` + launch
 - "Start at login" toggle in the tray menu (packaged app only)
 - "Tap vs hold cutoff" tray setting (200–700ms, default 350ms) for matching Wispr Flow's press-style detection
