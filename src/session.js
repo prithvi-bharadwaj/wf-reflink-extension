@@ -72,6 +72,14 @@ class Session {
   async startIfWisprRunning() {
     if (this.active) return;
     if (!(await this.isWisprRunning())) return;
+    this.start();
+  }
+
+  // Start unconditionally and synchronously — for callers that already know
+  // Wispr is recording (the log watcher). No async gap a concurrent arm()
+  // could fall into.
+  start() {
+    if (this.active) return;
     // Resync the engine's clipboard baseline so whatever's currently on the
     // pasteboard becomes our reference point. This prevents pre-session
     // content (or residue from a previous session's paster) from firing as a

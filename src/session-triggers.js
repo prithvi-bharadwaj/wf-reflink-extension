@@ -47,12 +47,17 @@ class SessionTriggers {
     // Wispr rewrites its config on any settings change; re-sync bindings when
     // that happens. apply() no-ops unless something actually changed.
     fs.watchFile(wisprConfig.configPath(), { interval: 2000 }, () => this.apply());
+    // Periodic re-evaluation so a transient hiccup (log briefly missing
+    // during rotation, Wispr freshly installed) can't strand us in the
+    // wrong mode until the next config change. apply() no-ops otherwise.
+    this.reapplyTimer = setInterval(() => this.apply(), 10_000);
   }
 
   stop() {
     this.logWatcher.stop();
     this.fnWatcher?.stop();
     fs.unwatchFile(wisprConfig.configPath());
+    if (this.reapplyTimer) { clearInterval(this.reapplyTimer); this.reapplyTimer = null; }
   }
 
   status() {
@@ -69,13 +74,40 @@ class SessionTriggers {
     else this._applyHotkeysMode(force);
   }
 
+  // Wispr's normal cycle: initializing → listening → stopping → processing
+  // → idle (~20ms between initializing and listening). Everything here is
+  // synchronous, so a short dictation whose statuses arrive in one poll
+  // chunk still lands in the right final state.
   _onDictationStatus(status) {
     if (this.mode !== 'log') return;
-    if (status === 'listening') this.session.startIfWisprRunning();
-    else if (status === 'stopping' || status === 'processing') this.session.arm();
-    else if (status === 'dismissed' || status === 'error') this.session.end();
-    // 'idle' deliberately ignored: it can land in the same instant as the
-    // transcription paste, and ending there would race the clipboard poll.
+    const s = this.session;
+    switch (status) {
+      case 'initializing':
+        // Recording is starting — a leftover session (e.g. armed forever
+        // because an empty dictation never produced a transcription) is
+        // stale by definition. Ending it here is what lets back-to-back
+        // dictations each get a fresh session instead of piling onto a
+        // zombie whose arm timer keeps getting refreshed.
+        if (s.active) s.end();
+        s.start();
+        break;
+      case 'listening':
+        // Normally a no-op ('initializing' just started us); safety net for
+        // a missed initializing (e.g. log rotation mid-dictation).
+        if (s.armed) { s.end(); s.start(); }
+        else if (!s.active) s.start();
+        break;
+      case 'stopping':
+      case 'processing':
+        s.arm();
+        break;
+      case 'dismissed':
+      case 'error':
+        s.end();
+        break;
+      // 'idle' deliberately ignored: it can land in the same instant as the
+      // transcription paste, and ending there would race the clipboard poll.
+    }
   }
 
   _applyLogMode(force) {
