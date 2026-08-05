@@ -1,6 +1,6 @@
-# RefLink
+# WisprFlow Clipboard Injector
 
-**Clipboard reference injector for [Wispr Flow](https://wisprflow.ai).** Copy links and images while you dictate — RefLink swaps them into your transcription wherever you say "inserted link" or "embedded image."
+**Clipboard reference injector for [Wispr Flow](https://wisprflow.ai).** Copy links and images while you dictate — WisprFlow Clipboard Injector swaps them into your transcription wherever you say "inserted link" or "embedded image."
 
 Say this:
 
@@ -14,7 +14,7 @@ Get this:
 
 I dictate almost everything now — Slack messages, PR descriptions, notes to myself. [Wispr Flow](https://wisprflow.ai) is great at turning my voice into text, but the moment I needed to drop a *link* or a *screenshot* into what I was saying, the flow broke. I'd dictate a sentence, stop, reach for the mouse, paste the URL, find my place again, keep going. Every reference was a little context switch, and I do this dozens of times a day.
 
-What I actually wanted was to keep talking and just *say* where the link goes — "check out **inserted link**" — and have the real URL show up there when the transcription lands. So I built it. RefLink watches what I copy while I'm dictating, queues it up, and swaps each trigger phrase for the thing I copied, in order. I keep my hands off the mouse and my train of thought intact.
+What I actually wanted was to keep talking and just *say* where the link goes — "check out **inserted link**" — and have the real URL show up there when the transcription lands. So I built it. WisprFlow Clipboard Injector watches what I copy while I'm dictating, queues it up, and swaps each trigger phrase for the thing I copied, in order. I keep my hands off the mouse and my train of thought intact.
 
 It's a small thing that removes a paper cut I hit constantly. Sharing it in case you hit the same one.
 
@@ -49,10 +49,10 @@ Grant Accessibility access when macOS prompts: `System Settings → Privacy & Se
 
 ```bash
 npm run install:app
-# builds → quits any running copy → installs /Applications/RefLink.app → launches it
+# builds → quits any running copy → installs /Applications/WisprFlow Clipboard Injector.app → launches it
 ```
 
-(Or `npm run build` for just the bundle in `dist/RefLink-darwin-arm64/`.) The installed app auto-registers as a login item on first launch (hidden, menu-bar only) — so it's always running when Wispr Flow is — and runs the welcome tour the first time. Login-item registration only happens from the packaged app, never from `npm run dev`.
+(Or `npm run build` for just the bundle in `dist/WisprFlow Clipboard Injector-darwin-arm64/`.) The installed app auto-registers as a login item on first launch (hidden, menu-bar only) — so it's always running when Wispr Flow is — and runs the welcome tour the first time. Login-item registration only happens from the packaged app, never from `npm run dev`.
 
 The build pipeline regenerates `icon.icns` from [scripts/make-icon.js](scripts/make-icon.js) every time, so the bracket-dot identity stays in sync with the tray glyph.
 
@@ -62,14 +62,14 @@ This is unsigned and unnotarized — the recipient gets a Gatekeeper warning the
 
 ```bash
 npm run release
-# → dist/RefLink-arm64.zip
+# → dist/WisprFlow-Clipboard-Injector-arm64.zip
 ```
 
-Upload `dist/RefLink-arm64.zip` to a [GitHub release](https://github.com/prithvi-bharadwaj/wf-reflink-extension/releases). Recipients:
+Upload `dist/WisprFlow-Clipboard-Injector-arm64.zip` to a [GitHub release](https://github.com/prithvi-bharadwaj/wf-reflink-extension/releases). Recipients:
 
-1. Download and unzip — Finder reveals `RefLink.app`.
+1. Download and unzip — Finder reveals `WisprFlow Clipboard Injector.app`.
 2. Drag it to `/Applications`.
-3. **First launch:** right-click `RefLink.app` → **Open** → confirm. (After that, normal launch works.)
+3. **First launch:** right-click `WisprFlow Clipboard Injector.app` → **Open** → confirm. (After that, normal launch works.)
 4. Grant Accessibility when prompted (`System Settings → Privacy & Security → Accessibility`).
 5. The welcome tour explains the trigger phrases; everything else is automatic. Done.
 
@@ -77,19 +77,19 @@ Apple Silicon Macs only.
 
 ## How it works
 
-1. RefLink tails Wispr Flow's own log (`~/Library/Logs/Wispr Flow/main.log`) and mirrors its dictation state machine, so sessions start and stop exactly when Wispr's recording does — however you triggered it. (If the log isn't there, it falls back to watching your hotkeys.)
+1. WisprFlow Clipboard Injector tails Wispr Flow's own log (`~/Library/Logs/Wispr Flow/main.log`) and mirrors its dictation state machine, so sessions start and stop exactly when Wispr's recording does — however you triggered it. (If the log isn't there, it falls back to watching your hotkeys.)
 2. When recording starts *and* Wispr Flow is running, a capture session starts — the tray dot starts pulsing.
 3. Every `Cmd+C` during the session gets queued as a reference.
 4. Dictate naturally, using trigger phrases where you want each reference inserted.
-5. When Wispr Flow pastes its transcription, RefLink intercepts the clipboard, swaps trigger phrases for queued references, and repastes.
+5. When Wispr Flow pastes its transcription, WisprFlow Clipboard Injector intercepts the clipboard, swaps trigger phrases for queued references, and repastes.
 
 Copies made *before* the session are ignored. One queue per session.
 
 ## Privacy
 
-RefLink needs invasive-sounding permissions (a global key hook and clipboard polling) to do its job, so to be explicit about what it does with them:
+WisprFlow Clipboard Injector needs invasive-sounding permissions (a global key hook and clipboard polling) to do its job, so to be explicit about what it does with them:
 
-- **Everything stays on your Mac.** RefLink makes no network requests — no telemetry, no analytics, no update pings. There is no server component.
+- **Everything stays on your Mac.** WisprFlow Clipboard Injector makes no network requests — no telemetry, no analytics, no update pings. There is no server component.
 - **Clipboard contents are held in memory only**, for the duration of a capture session, and only while a session is active. Nothing is written to disk except your settings (hotkey, paste mode, delay).
 - **The key listener only matches your configured hotkey.** Keystrokes are not logged or stored.
 
@@ -99,18 +99,18 @@ Don't take my word for it — it's ~5k lines of plain JavaScript; [src/](src/) i
 
 Hotkeys are the *fallback* trigger — normally sessions follow Wispr's log directly (see How it works) and no key watching happens at all. When the log isn't available (or you pick "Hotkeys only" under tray → Session trigger), the following applies.
 
-**By default, RefLink reads Wispr Flow's own settings** (`~/Library/Application Support/Wispr Flow/config.json`) and follows its dictation hotkeys — both the push-to-talk key and the hands-free key — re-syncing automatically whenever you change them in Wispr Flow. No setup, no mismatch.
+**By default, WisprFlow Clipboard Injector reads Wispr Flow's own settings** (`~/Library/Application Support/Wispr Flow/config.json`) and follows its dictation hotkeys — both the push-to-talk key and the hands-free key — re-syncing automatically whenever you change them in Wispr Flow. No setup, no mismatch.
 
 Both press styles work on every synced key:
 
 - **Tap** — quick press starts hands-free recording; press again to stop.
 - **Press and hold** — dictate while held, release to end.
 
-RefLink tells them apart by press duration. The cutoff defaults to 350ms; if RefLink ever disagrees with Wispr about which style you used, adjust **Tap vs hold cutoff** in the tray menu.
+WisprFlow Clipboard Injector tells them apart by press duration. The cutoff defaults to 350ms; if WisprFlow Clipboard Injector ever disagrees with Wispr about which style you used, adjust **Tap vs hold cutoff** in the tray menu.
 
 Prefer a dedicated key? Tray → **Hotkey source** → **Record manual hotkey…** switches to manual mode (press `Esc` in the recorder to cancel); switch back to **Sync with Wispr Flow** any time.
 
-**The Fn/Globe key** (Wispr's default) is invisible to normal key hooks — macOS only reports it as a modifier-flags change. RefLink ships a tiny Swift helper (`bin/reflink-fn-watcher`, built from [scripts/fn-watcher.swift](scripts/fn-watcher.swift) during `npm run build`) that watches Fn through a listen-only event tap. It runs as a child process and reuses RefLink's Accessibility grant.
+**The Fn/Globe key** (Wispr's default) is invisible to normal key hooks — macOS only reports it as a modifier-flags change. WisprFlow Clipboard Injector ships a tiny Swift helper (`bin/wisprflow-clipboard-injector-fn-watcher`, built from [scripts/fn-watcher.swift](scripts/fn-watcher.swift) during `npm run build`) that watches Fn through a listen-only event tap. It runs as a child process and reuses WisprFlow Clipboard Injector's Accessibility grant.
 
 Known limitations of hotkey-fallback mode (none apply in the default log mode): `Fn`+`<other key>` combos can't be watched and are skipped with a notification (bare `Fn` is fine); Fn chords like `Fn`+`←` register as a plain Fn press; and if Wispr's tap-vs-hold judgement disagrees with the cutoff, a session can misalign until the next press.
 

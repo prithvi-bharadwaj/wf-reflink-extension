@@ -1,12 +1,12 @@
 // Tiny helper that watches the Fn (Globe) key and prints "down"/"up" lines.
 //
-// RefLink's key hook (libuiohook) never sees Fn: macOS delivers it only as a
+// WisprFlow Clipboard Injector's key hook (libuiohook) never sees Fn: macOS delivers it only as a
 // kCGEventFlagsChanged event and libuiohook's darwin handler has no branch
 // for kVK_Function. This helper fills that gap with a listen-only CGEventTap.
-// It runs as a child process of RefLink, so it reuses RefLink's Accessibility
+// It runs as a child process of WisprFlow Clipboard Injector, so it reuses WisprFlow Clipboard Injector's Accessibility
 // grant (TCC attributes the tap to the responsible app).
 //
-// Build: swiftc -O scripts/fn-watcher.swift -o bin/reflink-fn-watcher
+// Build: swiftc -O scripts/fn-watcher.swift -o bin/wisprflow-clipboard-injector-fn-watcher
 
 import CoreGraphics
 import Foundation
@@ -50,7 +50,7 @@ let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
 CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
 CGEvent.tapEnable(tap: tap, enable: true)
 
-// If RefLink dies without killing us (crash, force-quit), we get reparented
+// If WisprFlow Clipboard Injector dies without killing us (crash, force-quit), we get reparented
 // to launchd — exit rather than keep a zombie event tap around.
 let orphanCheck = DispatchSource.makeTimerSource()
 orphanCheck.schedule(deadline: .now() + 5, repeating: 5)

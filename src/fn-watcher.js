@@ -14,7 +14,7 @@ const path = require('path');
 // can only be spawned from a real file — the packager unpacks bin/ alongside
 // the archive (--asar.unpackDir=bin). No-op in dev.
 const BINARY = path
-  .join(__dirname, '..', 'bin', 'reflink-fn-watcher')
+  .join(__dirname, '..', 'bin', 'wisprflow-clipboard-injector-fn-watcher')
   .replace('app.asar', 'app.asar.unpacked');
 
 class FnWatcher extends EventEmitter {

@@ -89,7 +89,7 @@ app.whenReady().then(() => {
   if (!settings.onboardingShown) {
     runOnboarding(true);
   } else if (!keyListener.started) {
-    notify('RefLink', 'Needs Accessibility permission. Open menu → Grant access.');
+    notify('WisprFlow Clipboard Injector', 'Needs Accessibility permission. Open menu → Grant access.');
   }
 });
 
@@ -315,7 +315,7 @@ function resetTriggers() {
   detector.setTriggers(normalized);
   replacer.setTriggers(normalized);
   updateTray();
-  notify('RefLink', 'Triggers reset to defaults.');
+  notify('WisprFlow Clipboard Injector', 'Triggers reset to defaults.');
 }
 
 function openAccessibilitySettings() {
@@ -324,8 +324,8 @@ function openAccessibilitySettings() {
 
 function retryKeyListener() {
   const ok = keyListener.start();
-  if (ok) notify('RefLink', 'Listening for hotkeys.');
-  else notify('RefLink', 'Still no access. Toggle RefLink in System Settings.');
+  if (ok) notify('WisprFlow Clipboard Injector', 'Listening for hotkeys.');
+  else notify('WisprFlow Clipboard Injector', 'Still no access. Toggle WisprFlow Clipboard Injector in System Settings.');
   triggers.resetNotices();
   triggers.apply(true); // fresh grant → give the fn-watcher another shot too
   updateTray();
@@ -337,7 +337,7 @@ async function changeHotkey() {
   settings = settingsStore.setHotkey(settings, result);
   settings = settingsStore.setField(settings, 'hotkeySource', 'manual');
   triggers.apply(true);
-  notify('RefLink', `Hotkey set to ${result.label} — tap or hold, like Wispr Flow`);
+  notify('WisprFlow Clipboard Injector', `Hotkey set to ${result.label} — tap or hold, like Wispr Flow`);
 }
 
 function notify(title, body) {

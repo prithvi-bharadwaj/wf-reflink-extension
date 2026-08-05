@@ -1,4 +1,4 @@
-// Reads Wispr Flow's own settings so RefLink can adopt the same hotkeys.
+// Reads Wispr Flow's own settings so WisprFlow Clipboard Injector can adopt the same hotkeys.
 //
 // Wispr Flow (an Electron app) keeps a plain-JSON config at
 //   ~/Library/Application Support/Wispr Flow/config.json

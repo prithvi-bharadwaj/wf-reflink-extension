@@ -144,7 +144,7 @@ class SessionTriggers {
         };
       } else if (!this._syncNotified) {
         this._syncNotified = true;
-        this.notify('RefLink', 'Could not read Wispr Flow hotkeys — using the manual hotkey instead.');
+        this.notify('WisprFlow Clipboard Injector', 'Could not read Wispr Flow hotkeys — using the manual hotkey instead.');
       }
     }
 
@@ -173,7 +173,7 @@ class SessionTriggers {
     const unsupported = next.unsupported.join(', ');
     if (unsupported && unsupported !== this._unsupportedNotified) {
       this._unsupportedNotified = unsupported;
-      this.notify('RefLink', `Some Wispr Flow shortcuts use keys RefLink can't watch (Fn combos) — skipped: ${unsupported}`);
+      this.notify('WisprFlow Clipboard Injector', `Some Wispr Flow shortcuts use keys WisprFlow Clipboard Injector can't watch (Fn combos) — skipped: ${unsupported}`);
     }
     this.onChange();
   }
@@ -193,7 +193,7 @@ class SessionTriggers {
       this.fnWatcher.on('failed', () => {
         if (this._fnNotified) return;
         this._fnNotified = true;
-        this.notify('RefLink', 'Fn-key helper failed to start — check Accessibility permission, or record a manual hotkey.');
+        this.notify('WisprFlow Clipboard Injector', 'Fn-key helper failed to start — check Accessibility permission, or record a manual hotkey.');
       });
     }
     // start() returns false when the compiled helper is missing entirely
@@ -201,7 +201,7 @@ class SessionTriggers {
     // so surface it here instead of leaving the Fn key silently inert.
     if (!this.fnWatcher.start() && !this._fnNotified) {
       this._fnNotified = true;
-      this.notify('RefLink', 'Fn-key helper missing — run `npm run build`, or record a manual hotkey.');
+      this.notify('WisprFlow Clipboard Injector', 'Fn-key helper missing — run `npm run build`, or record a manual hotkey.');
     }
   }
 }

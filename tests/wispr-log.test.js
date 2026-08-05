@@ -16,7 +16,7 @@ test('extractStatuses pulls every status in order', () => {
 });
 
 test('watcher starts at EOF, emits appended statuses, survives rotation', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reflink-log-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wfci-log-'));
   const logPath = path.join(dir, 'main.log');
   fs.writeFileSync(logPath, LINE('listening')); // history — must NOT be replayed
 
