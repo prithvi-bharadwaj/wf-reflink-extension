@@ -34,7 +34,6 @@ Skip internal refactors and test-only commits unless they change behavior.
 
 - hotkeys now sync automatically from Wispr Flow's own settings (`config.json` → `ptt` and `popo` shortcuts), live-updating when you change them in Wispr Flow; manual mode still available via tray → Hotkey source
 - Fn/Globe key support via a small Swift helper (`bin/reflink-fn-watcher`) — Wispr's default dictation key was previously invisible to RefLink's key hook
-
 - `npm run install:app` — one-command build + install to `/Applications` + launch
 - "Start at login" toggle in the tray menu (packaged app only)
 - "Tap vs hold cutoff" tray setting (200–700ms, default 350ms) for matching Wispr Flow's press-style detection
@@ -43,7 +42,6 @@ Skip internal refactors and test-only commits unless they change behavior.
 
 - capture sessions now follow Wispr Flow's real recording state by tailing its log (`updateDictationStatus` transitions in `~/Library/Logs/Wispr Flow/main.log`) — no more press-timing guesswork or lingering sessions; hotkeys remain as automatic fallback (tray → Session trigger)
 - the floating counter pill hides the instant recording stops instead of lingering while waiting for the transcription; cancelled dictations end the session immediately
-
 - one hotkey now covers both Wispr Flow press styles: quick tap starts hands-free (tap again to stop), press-and-hold is push-to-talk — replaces the separate hold/toggle bindings (existing settings migrate automatically)
 - pressing the hotkey while a session is waiting for a transcription starts a fresh session instead of being ignored for up to 15s
 - a transcription with no trigger phrases now ends an empty session immediately instead of leaving RefLink armed for 15s
@@ -52,6 +50,11 @@ Skip internal refactors and test-only commits unless they change behavior.
 ### Fixed
 
 - releasing a modifier (e.g. ⌥) before the main key no longer leaves the hotkey stuck "held"
+- a dictation started during the previous transcription's paste no longer inherits a phantom clipboard ref
+- unchecking "Start at login" now sticks — auto-registration happens only on first launch
+- switching session-trigger modes mid-dictation ends the in-flight session instead of stranding it collecting
+- a crashed or missing Fn-key helper is now retried by the periodic re-sync (and surfaced if the binary is absent)
+- a hotkey release swallowed during a paste no longer makes the next press read as key auto-repeat
 
 ## [0.1.0] - 2026-04-25
 

@@ -20,7 +20,7 @@ It's a small thing that removes a paper cut I hit constantly. Sharing it in case
 
 ## Features
 
-- **Auto-capture** — detects Wispr Flow and starts a session on your hotkey, no extra clicks
+- **Auto-capture** — follows Wispr Flow's own recording state, so a session starts the moment you start dictating, no extra clicks
 - **Links + images** — each `Cmd+C` during a session becomes a numbered reference
 - **Two paste modes**
   - *Segmented* — references land inline, exactly where you said the trigger word
@@ -71,7 +71,7 @@ Upload `dist/RefLink-arm64.zip` to a [GitHub release](https://github.com/prithvi
 2. Drag it to `/Applications`.
 3. **First launch:** right-click `RefLink.app` → **Open** → confirm. (After that, normal launch works.)
 4. Grant Accessibility when prompted (`System Settings → Privacy & Security → Accessibility`).
-5. The welcome tour walks through hotkey setup. Done.
+5. The welcome tour explains the trigger phrases; everything else is automatic. Done.
 
 Apple Silicon Macs only.
 
@@ -110,14 +110,16 @@ RefLink tells them apart by press duration. The cutoff defaults to 350ms; if Ref
 
 Prefer a dedicated key? Tray → **Hotkey source** → **Record manual hotkey…** switches to manual mode (press `Esc` in the recorder to cancel); switch back to **Sync with Wispr Flow** any time.
 
-**The Fn/Globe key** (Wispr's default) is invisible to normal key hooks — macOS only reports it as a modifier-flags change. RefLink ships a tiny Swift helper (`bin/reflink-fn-watcher`, built from [scripts/fn-watcher.swift](scripts/fn-watcher.swift) during `npm run build`) that watches Fn through a listen-only event tap. It runs as a child process and reuses RefLink's Accessibility grant. One limitation: `Fn`+`<other key>` combos can't be watched and are skipped with a notification — bare `Fn` is fine.
+**The Fn/Globe key** (Wispr's default) is invisible to normal key hooks — macOS only reports it as a modifier-flags change. RefLink ships a tiny Swift helper (`bin/reflink-fn-watcher`, built from [scripts/fn-watcher.swift](scripts/fn-watcher.swift) during `npm run build`) that watches Fn through a listen-only event tap. It runs as a child process and reuses RefLink's Accessibility grant.
+
+Known limitations of hotkey-fallback mode (none apply in the default log mode): `Fn`+`<other key>` combos can't be watched and are skipped with a notification (bare `Fn` is fine); Fn chords like `Fn`+`←` register as a plain Fn press; and if Wispr's tap-vs-hold judgement disagrees with the cutoff, a session can misalign until the next press.
 
 ## Architecture
 
 ```
 WisprLogWatcher (tails Wispr's main.log — primary trigger)
    │
-   ├── status: listening ─────→ Session.startIfWisprRunning
+   ├── status: initializing ──→ Session.start (ends any stale session first)
    ├── status: stopping ──────→ Session.arm()  (transcription incoming, ≤15s)
    └── status: dismissed/error → Session.end() (cancelled — no transcription)
 
@@ -143,6 +145,10 @@ ClipboardEngine (100ms poll)
 |------|------|
 | [src/main.js](src/main.js) | Electron entry, tray menu, settings persistence |
 | [src/session.js](src/session.js) | Session orchestration (start, arm, end) |
+| [src/session-triggers.js](src/session-triggers.js) | Picks what starts/stops sessions: log mode vs hotkey fallback |
+| [src/wispr-log.js](src/wispr-log.js) | Tails Wispr Flow's log for its dictation state machine |
+| [src/wispr-config.js](src/wispr-config.js) | Reads Wispr Flow's config to adopt its hotkeys |
+| [src/fn-watcher.js](src/fn-watcher.js) | Spawns the Swift Fn/Globe key helper ([scripts/fn-watcher.swift](scripts/fn-watcher.swift)) |
 | [src/clipboard-engine.js](src/clipboard-engine.js) | 100ms clipboard polling loop |
 | [src/key-listener.js](src/key-listener.js) | Global hotkey binding via uiohook |
 | [src/reference-queue.js](src/reference-queue.js) | FIFO queue of captured references |
