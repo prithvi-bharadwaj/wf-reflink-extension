@@ -65,7 +65,7 @@ npm run release
 # → dist/RefLink-arm64.zip
 ```
 
-Upload `dist/RefLink-arm64.zip` to a [GitHub release](https://github.com/prithvi-bharadwaj/reflink/releases). Recipients:
+Upload `dist/RefLink-arm64.zip` to a [GitHub release](https://github.com/prithvi-bharadwaj/wf-reflink-extension/releases). Recipients:
 
 1. Download and unzip — Finder reveals `RefLink.app`.
 2. Drag it to `/Applications`.
