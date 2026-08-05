@@ -41,6 +41,9 @@ Skip internal refactors and test-only commits unless they change behavior.
 
 ### Changed
 
+- capture sessions now follow Wispr Flow's real recording state by tailing its log (`updateDictationStatus` transitions in `~/Library/Logs/Wispr Flow/main.log`) — no more press-timing guesswork or lingering sessions; hotkeys remain as automatic fallback (tray → Session trigger)
+- the floating counter pill hides the instant recording stops instead of lingering while waiting for the transcription; cancelled dictations end the session immediately
+
 - one hotkey now covers both Wispr Flow press styles: quick tap starts hands-free (tap again to stop), press-and-hold is push-to-talk — replaces the separate hold/toggle bindings (existing settings migrate automatically)
 - pressing the hotkey while a session is waiting for a transcription starts a fresh session instead of being ignored for up to 15s
 - a transcription with no trigger phrases now ends an empty session immediately instead of leaving RefLink armed for 15s

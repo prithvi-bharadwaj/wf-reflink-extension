@@ -77,8 +77,8 @@ Apple Silicon Macs only.
 
 ## How it works
 
-1. RefLink listens for your configured hotkey in the background.
-2. When you trigger it *and* Wispr Flow is running, a capture session starts — the tray dot starts pulsing.
+1. RefLink tails Wispr Flow's own log (`~/Library/Logs/Wispr Flow/main.log`) and mirrors its dictation state machine, so sessions start and stop exactly when Wispr's recording does — however you triggered it. (If the log isn't there, it falls back to watching your hotkeys.)
+2. When recording starts *and* Wispr Flow is running, a capture session starts — the tray dot starts pulsing.
 3. Every `Cmd+C` during the session gets queued as a reference.
 4. Dictate naturally, using trigger phrases where you want each reference inserted.
 5. When Wispr Flow pastes its transcription, RefLink intercepts the clipboard, swaps trigger phrases for queued references, and repastes.
@@ -97,6 +97,8 @@ Don't take my word for it — it's ~5k lines of plain JavaScript; [src/](src/) i
 
 ## Hotkeys
 
+Hotkeys are the *fallback* trigger — normally sessions follow Wispr's log directly (see How it works) and no key watching happens at all. When the log isn't available (or you pick "Hotkeys only" under tray → Session trigger), the following applies.
+
 **By default, RefLink reads Wispr Flow's own settings** (`~/Library/Application Support/Wispr Flow/config.json`) and follows its dictation hotkeys — both the push-to-talk key and the hands-free key — re-syncing automatically whenever you change them in Wispr Flow. No setup, no mismatch.
 
 Both press styles work on every synced key:
@@ -113,16 +115,18 @@ Prefer a dedicated key? Tray → **Hotkey source** → **Record manual hotkey…
 ## Architecture
 
 ```
-KeyListener (uiohook-napi)
+WisprLogWatcher (tails Wispr's main.log — primary trigger)
+   │
+   ├── status: listening ─────→ Session.startIfWisprRunning
+   ├── status: stopping ──────→ Session.arm()  (transcription incoming, ≤15s)
+   └── status: dismissed/error → Session.end() (cancelled — no transcription)
+
+KeyListener (uiohook-napi) + FnWatcher — fallback trigger when no log
    │
    ├── key-down (idle) ──→ Session.startIfWisprRunning
-   │                          ├─ Wispr running? → clear queue, set active
-   │                          └─ else → ignore
-   │
    ├── key-up after long hold ──→ Session.arm()   (push-to-talk release)
    ├── key-up after quick tap ──→ keep collecting (hands-free started)
    └── key-down (collecting) ──→ Session.arm()    (hands-free stop tap)
-                                    └─ wait ≤15s for Wispr's transcription
 
 ClipboardEngine (100ms poll)
    │

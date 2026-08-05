@@ -95,6 +95,13 @@ class Session {
     this.onStateChange();
   }
 
+  // Hard stop with no inject — the dictation was cancelled or errored, so no
+  // transcription is coming.
+  end() {
+    if (!this.active) return;
+    this._end();
+  }
+
   handleClipboardChange(content) {
     if (!this.active) return;
     if (this.ignoreNext) { this.ignoreNext = false; return; }

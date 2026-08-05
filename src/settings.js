@@ -20,8 +20,13 @@ const DEFAULT_TRIGGERS = Object.freeze([
 ]);
 
 const HOTKEY_SOURCES = Object.freeze(['wispr', 'manual']);
+const TRIGGER_SOURCES = Object.freeze(['auto', 'hotkeys']);
 
 const DEFAULTS = Object.freeze({
+  // 'auto' = drive sessions from Wispr Flow's own log (exact recording
+  // state) when available, falling back to hotkeys; 'hotkeys' = always
+  // infer sessions from key presses.
+  triggerSource: 'auto',
   // 'wispr' = read Wispr Flow's own config and adopt its dictation hotkeys;
   // 'manual' = use the recorded `hotkey` below.
   hotkeySource: 'wispr',
@@ -63,6 +68,7 @@ function load() {
       ? Object.freeze(normalizeTriggers(parsed.triggers))
       : DEFAULTS.triggers;
     return Object.freeze({
+      triggerSource: TRIGGER_SOURCES.includes(parsed.triggerSource) ? parsed.triggerSource : DEFAULTS.triggerSource,
       hotkeySource: HOTKEY_SOURCES.includes(parsed.hotkeySource) ? parsed.hotkeySource : DEFAULTS.hotkeySource,
       hotkey: Object.freeze({ ...DEFAULTS.hotkey, ...migrateHotkey(parsed) }),
       holdThresholdMs,
