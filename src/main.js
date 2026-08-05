@@ -11,8 +11,8 @@ const { openOnboarding } = require('./onboarding-window');
 const { openTriggerManager } = require('./trigger-window');
 const counterWindow = require('./counter-window');
 const wispr = require('./wispr-process');
+const { SessionTriggers } = require('./session-triggers');
 const settingsStore = require('./settings');
-const { buildLabel } = require('./hotkey-label');
 const { makeIdleIcon, makeActiveIcon, makeWaitingFrames } = require('./icons');
 
 let tray = null;
@@ -31,12 +31,20 @@ let waitingTimer = null;
 let waitingFrameIdx = 0;
 let wisprRunning = false;
 let wisprPollTimer = null;
+let triggers = null;
 
 app.dock?.hide();
-app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true });
 
 app.whenReady().then(() => {
   settings = settingsStore.load();
+
+  // Auto-register as a login item on FIRST packaged launch only, so the
+  // tray's "Start at login" toggle actually sticks when turned off. Dev runs
+  // never register (that would pin the bare Electron binary to login).
+  if (app.isPackaged && !settings.loginItemRegistered) {
+    app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true });
+    settings = settingsStore.setField(settings, 'loginItemRegistered', true);
+  }
 
   queue = new ReferenceQueue();
   detector = new TranscriptionDetector(settings.triggers);
@@ -62,10 +70,14 @@ app.whenReady().then(() => {
     onSessionStart: () => engine.resync(),
   });
 
-  keyListener.setHotkeys(settings);
-  keyListener.on('hold:down', () => session.startIfWisprRunning());
-  keyListener.on('hold:up', () => session.arm());
-  keyListener.on('toggle:press', () => session.togglePress());
+  triggers = new SessionTriggers({
+    keyListener,
+    session,
+    getSettings: () => settings,
+    notify,
+    onChange: updateTray,
+  });
+  triggers.start();
 
   createTray();
   engine.start();
@@ -77,7 +89,7 @@ app.whenReady().then(() => {
   if (!settings.onboardingShown) {
     runOnboarding(true);
   } else if (!keyListener.started) {
-    notify('RefLink', 'Needs Accessibility permission. Open menu → Grant access.');
+    notify('WisprFlow Clipboard Injector', 'Needs Accessibility permission. Open menu → Grant access.');
   }
 });
 
@@ -86,10 +98,10 @@ function runOnboarding(markShown) {
     keyListener,
     tray,
     getSettings: () => settings,
-    onHotkeySet: (which, hotkey) => {
-      settings = settingsStore.setHotkey(settings, which, hotkey);
-      keyListener.setHotkeys(settings);
-      updateTray();
+    onHotkeySet: (hotkey) => {
+      settings = settingsStore.setHotkey(settings, hotkey);
+      settings = settingsStore.setField(settings, 'hotkeySource', 'manual');
+      triggers.apply(true);
     },
     onAccessibilityChange: () => updateTray(),
   }).then(() => {
@@ -141,7 +153,9 @@ function updateTray() {
   }
   tray.setTitle('');
 
-  counterWindow.update({ texts, imgs, visible: !!active && wisprRunning });
+  // Hide the pill the moment recording stops (armed = waiting for the
+  // transcription) — lingering there was pure noise.
+  counterWindow.update({ texts, imgs, visible: !!active && !session.armed && wisprRunning });
 
   const started = keyListener?.started;
   const armed = session?.armed;
@@ -152,9 +166,6 @@ function updateTray() {
       : armed
         ? `Armed — waiting for transcription  |  ${texts} text  ${imgs} img`
         : `Collecting  |  ${texts} text  ${imgs} img`;
-  const holdLabel = buildLabel(settings.hold);
-  const toggleLabel = buildLabel(settings.toggle);
-
   const items = [
     { label: status, enabled: false },
     { type: 'separator' },
@@ -168,9 +179,17 @@ function updateTray() {
     );
   }
 
+  const trig = triggers ? triggers.status() : { mode: 'hotkeys', source: 'manual', labels: [] };
+  const trigSummary = trig.mode === 'log'
+    ? 'Trigger: Wispr Flow app events (auto)'
+    : trig.source === 'wispr'
+      ? `Trigger: hotkeys ${trig.labels.join(' · ')} — synced from Wispr Flow`
+      : `Trigger: hotkey ${trig.labels.join(' · ') || '(none)'}  (manual)`;
   items.push(
-    { label: `Hold:   ${holdLabel}`, click: () => changeHotkey('hold'), enabled: !!started },
-    { label: `Toggle: ${toggleLabel}`, click: () => changeHotkey('toggle'), enabled: !!started },
+    { label: trigSummary, enabled: false },
+    { label: 'Session trigger', submenu: buildTriggerSourceSubmenu() },
+    { label: 'Hotkey source (fallback)', submenu: buildHotkeySourceSubmenu(started) },
+    { label: `Tap vs hold cutoff (hotkey fallback): ${settings.holdThresholdMs}ms`, submenu: buildHoldThresholdSubmenu() },
     { type: 'separator' },
     { label: 'Paste mode', submenu: buildPasteModeSubmenu() },
     { label: `Paste delay: ${settings.pasteDelayMs}ms`, submenu: buildPasteDelaySubmenu() },
@@ -180,8 +199,21 @@ function updateTray() {
     { label: 'Clear queue', click: () => { queue.clear(); updateTray(); } },
     { type: 'separator' },
     { label: 'Welcome tour…', click: () => runOnboarding(false) },
-    { label: 'Quit', click: () => app.quit() }
   );
+
+  if (app.isPackaged) {
+    items.push({
+      label: 'Start at login',
+      type: 'checkbox',
+      checked: app.getLoginItemSettings().openAtLogin,
+      click: (item) => {
+        app.setLoginItemSettings({ openAtLogin: item.checked, openAsHidden: true });
+        updateTray();
+      },
+    });
+  }
+
+  items.push({ label: 'Quit', click: () => app.quit() });
 
   tray.setContextMenu(Menu.buildFromTemplate(items));
 }
@@ -208,6 +240,57 @@ function buildPasteDelaySubmenu() {
   }));
 }
 
+function buildTriggerSourceSubmenu() {
+  return [
+    {
+      label: 'Follow Wispr Flow app events (recommended)',
+      type: 'radio',
+      checked: settings.triggerSource !== 'hotkeys',
+      click: () => { setSetting('triggerSource', 'auto'); triggers.apply(true); },
+    },
+    {
+      label: 'Hotkeys only',
+      type: 'radio',
+      checked: settings.triggerSource === 'hotkeys',
+      click: () => { setSetting('triggerSource', 'hotkeys'); triggers.apply(true); },
+    },
+  ];
+}
+
+function buildHotkeySourceSubmenu(started) {
+  return [
+    {
+      label: 'Sync with Wispr Flow (automatic)',
+      type: 'radio',
+      checked: settings.hotkeySource === 'wispr',
+      click: () => { setSetting('hotkeySource', 'wispr'); triggers.resetNotices(); triggers.apply(true); },
+    },
+    {
+      label: `Manual: ${settingsStore.hotkeyLabel(settings.hotkey)}`,
+      type: 'radio',
+      checked: settings.hotkeySource === 'manual',
+      click: () => { setSetting('hotkeySource', 'manual'); triggers.apply(true); },
+    },
+    { type: 'separator' },
+    { label: 'Record manual hotkey…', click: changeHotkey, enabled: !!started },
+    { label: 'Re-sync from Wispr Flow now', click: () => { triggers.resetNotices(); triggers.apply(true); } },
+  ];
+}
+
+function buildHoldThresholdSubmenu() {
+  const items = settingsStore.HOLD_THRESHOLD_OPTIONS.map((ms) => ({
+    label: `${ms}ms${ms === 350 ? '  (default)' : ''}`,
+    type: 'radio',
+    checked: settings.holdThresholdMs === ms,
+    click: () => setSetting('holdThresholdMs', ms),
+  }));
+  return [
+    { label: 'Presses held longer than this count as hold-to-talk', enabled: false },
+    { type: 'separator' },
+    ...items,
+  ];
+}
+
 function setSetting(key, value) {
   settings = settingsStore.setField(settings, key, value);
   updateTray();
@@ -232,7 +315,7 @@ function resetTriggers() {
   detector.setTriggers(normalized);
   replacer.setTriggers(normalized);
   updateTray();
-  notify('RefLink', 'Triggers reset to defaults.');
+  notify('WisprFlow Clipboard Injector', 'Triggers reset to defaults.');
 }
 
 function openAccessibilitySettings() {
@@ -241,18 +324,20 @@ function openAccessibilitySettings() {
 
 function retryKeyListener() {
   const ok = keyListener.start();
-  if (ok) notify('RefLink', 'Listening for hotkeys.');
-  else notify('RefLink', 'Still no access. Toggle RefLink in System Settings.');
+  if (ok) notify('WisprFlow Clipboard Injector', 'Listening for hotkeys.');
+  else notify('WisprFlow Clipboard Injector', 'Still no access. Toggle WisprFlow Clipboard Injector in System Settings.');
+  triggers.resetNotices();
+  triggers.apply(true); // fresh grant → give the fn-watcher another shot too
   updateTray();
 }
 
-async function changeHotkey(which) {
-  const result = await recordHotkey({ keyListener, which });
+async function changeHotkey() {
+  const result = await recordHotkey({ keyListener });
   if (!result) return;
-  settings = settingsStore.setHotkey(settings, which, result);
-  keyListener.setHotkeys(settings);
-  updateTray();
-  notify('RefLink', `${which} set to ${result.label}`);
+  settings = settingsStore.setHotkey(settings, result);
+  settings = settingsStore.setField(settings, 'hotkeySource', 'manual');
+  triggers.apply(true);
+  notify('WisprFlow Clipboard Injector', `Hotkey set to ${result.label} — tap or hold, like Wispr Flow`);
 }
 
 function notify(title, body) {
@@ -272,6 +357,7 @@ async function pollWispr() {
 app.on('will-quit', () => {
   stopWaitingAnim();
   keyListener?.stop();
+  triggers?.stop();
   engine?.stop();
   counterWindow.destroy();
   if (wisprPollTimer) clearInterval(wisprPollTimer);

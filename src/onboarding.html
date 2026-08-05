@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8" />
-<title>RefLink — Welcome</title>
+<title>WisprFlow Clipboard Injector — Welcome</title>
 <style>
   html, body {
     margin: 0;
@@ -382,7 +382,7 @@
       </div>
       <div class="faux-tray" id="faux-tray">
         <div class="tray-halo"></div>
-        <div class="faux-tray-icon">R</div>
+        <div class="faux-tray-icon">W</div>
       </div>
     </div>
 
@@ -390,7 +390,7 @@
 
     <div class="card card-bottom">
       <div class="step-label">Step 1 of 4</div>
-      <h1>RefLink lives up here.</h1>
+      <h1>WisprFlow Clipboard Injector lives up here.</h1>
       <p>No window. No Dock. Just a menu-bar icon that listens while you dictate with Wispr Flow.</p>
       <div class="card-footer">
         <div class="dots">
@@ -424,7 +424,7 @@
             <div>Wispr pastes: "Check out <span class="link-pill">github.com/x/y</span> — so cool."</div>
           </div>
         </div>
-        <p>Say <em>"inserted link"</em> or <em>"embedded image"</em> and press ⌘C while dictating. RefLink swaps each trigger with the next thing you copied, in order.</p>
+        <p>Say <em>"inserted link"</em> or <em>"embedded image"</em> and press ⌘C while dictating. WisprFlow Clipboard Injector swaps each trigger with the next thing you copied, in order.</p>
       </div>
       <div class="hero-footer">
         <div class="dots">
@@ -443,8 +443,8 @@
     <div class="card card-hero">
       <div class="hero-body">
         <div class="step-label">Step 3 of 4 · One-time setup</div>
-        <h1>Let RefLink hear your hotkey.</h1>
-        <p>macOS needs Accessibility permission so RefLink can detect when you trigger Wispr Flow. This is the only permission we ask for.</p>
+        <h1>One permission, two jobs.</h1>
+        <p>macOS needs Accessibility permission so WisprFlow Clipboard Injector can paste your references into the transcription (a synthesized ⌘V) and watch hotkeys if log sync is unavailable. This is the only permission we ask for.</p>
         <div class="status-row">
           <div class="status-dot" id="ax-dot"></div>
           <div class="status-text" id="ax-text">Checking…</div>
@@ -471,22 +471,15 @@
     <div class="card card-hero">
       <div class="hero-body">
         <div class="step-label">Step 4 of 4 · Your keys</div>
-        <h1>Teach me your Wispr key.</h1>
-        <p>RefLink watches for a key to know when you're dictating. Record whatever you use for Wispr Flow — hold-to-talk, or a tap-to-toggle.</p>
+        <h1>No setup. It follows Wispr.</h1>
+        <p>WisprFlow Clipboard Injector watches Wispr Flow's own recording state, so capture starts and stops with your dictation automatically — whatever hotkey or press style you use, including changes you make later. If that ever fails, it falls back to watching your Wispr hotkeys directly. You can also record a dedicated manual key below (optional).</p>
         <div class="hotkey-rows">
           <div class="hotkey-row">
             <div class="hotkey-info">
-              <div class="hotkey-label-sm">Hold mode · press + dictate + release</div>
-              <div class="hotkey-value" id="hold-value">Fn (tap to record)</div>
+              <div class="hotkey-label-sm">Manual hotkey (optional) · tap or hold</div>
+              <div class="hotkey-value" id="hotkey-value">⌥ Space</div>
             </div>
-            <button class="btn" data-action="record-hold">Record</button>
-          </div>
-          <div class="hotkey-row">
-            <div class="hotkey-info">
-              <div class="hotkey-label-sm">Toggle mode · tap to start, tap to stop</div>
-              <div class="hotkey-value" id="toggle-value">⌥ Space</div>
-            </div>
-            <button class="btn" data-action="record-toggle">Record</button>
+            <button class="btn" data-action="record-hotkey">Record</button>
           </div>
         </div>
       </div>
@@ -496,7 +489,7 @@
         </div>
         <div class="btn-row">
           <button class="btn-ghost" data-action="back">Back</button>
-          <button class="btn-primary" data-action="finish">Start using RefLink</button>
+          <button class="btn-primary" data-action="finish">Start using WisprFlow Clipboard Injector</button>
         </div>
       </div>
     </div>
@@ -530,8 +523,7 @@
         case 'finish': ipcRenderer.send('onboarding:close'); break;
         case 'open-accessibility':  ipcRenderer.send('onboarding:open-accessibility'); break;
         case 'check-accessibility': ipcRenderer.send('onboarding:check-accessibility'); break;
-        case 'record-hold':   ipcRenderer.send('onboarding:record-hotkey', { which: 'hold' }); break;
-        case 'record-toggle': ipcRenderer.send('onboarding:record-hotkey', { which: 'toggle' }); break;
+        case 'record-hotkey': ipcRenderer.send('onboarding:record-hotkey'); break;
       }
     });
 
@@ -542,8 +534,7 @@
     });
 
     ipcRenderer.on('onboarding:init', (_e, payload) => {
-      if (payload.holdLabel)   document.getElementById('hold-value').textContent   = payload.holdLabel;
-      if (payload.toggleLabel) document.getElementById('toggle-value').textContent = payload.toggleLabel;
+      if (payload.hotkeyLabel) document.getElementById('hotkey-value').textContent = payload.hotkeyLabel;
       positionTrayAndArrow(payload.trayBounds);
     });
 
@@ -619,12 +610,12 @@
       } else {
         dot.classList.remove('granted');
         text.classList.remove('granted');
-        text.textContent = 'Not granted yet — open System Settings and toggle RefLink on';
+        text.textContent = 'Not granted yet — open System Settings and toggle WisprFlow Clipboard Injector on';
       }
     });
 
-    ipcRenderer.on('onboarding:hotkey-captured', (_e, { which, label }) => {
-      const el = document.getElementById(which + '-value');
+    ipcRenderer.on('onboarding:hotkey-captured', (_e, { label }) => {
+      const el = document.getElementById('hotkey-value');
       if (el) {
         el.textContent = label;
         el.classList.remove('unbound');

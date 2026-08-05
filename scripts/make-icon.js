@@ -133,8 +133,8 @@ function renderAppIcon(SIZE) {
 // --- pipeline --------------------------------------------------------------
 
 const root = path.resolve(__dirname, '..');
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'reflink-icon-'));
-const iconset = path.join(work, 'RefLink.iconset');
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'wfci-icon-'));
+const iconset = path.join(work, 'WisprFlowClipboardInjector.iconset');
 fs.mkdirSync(iconset, { recursive: true });
 
 const SIZES = [

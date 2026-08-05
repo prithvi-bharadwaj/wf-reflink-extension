@@ -1,17 +1,20 @@
 {
-  "name": "reflink",
-  "version": "0.1.0",
-  "description": "Clipboard reference injector for Wispr Flow — auto-links copied items into dictated text",
+  "name": "wisprflow-clipboard-injector",
+  "productName": "WisprFlow Clipboard Injector",
+  "version": "0.2.0",
+  "description": "WisprFlow Clipboard Injector — swaps copied links and images into your Wispr Flow dictation wherever you say the trigger phrase",
   "license": "MIT",
   "author": "Prithvi Bharadwaj",
-  "repository": "github:prithvi-bharadwaj/reflink",
+  "repository": "github:prithvi-bharadwaj/wf-reflink-extension",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "NODE_ENV=development electron .",
     "build:icon": "node scripts/make-icon.js",
-    "build": "node scripts/make-icon.js && npx @electron/packager . RefLink --platform=darwin --arch=arm64 --out=dist --overwrite --icon=icon.icns",
-    "release": "npm run build && cd dist && rm -f RefLink-arm64.zip && /usr/bin/ditto -c -k --keepParent RefLink-darwin-arm64/RefLink.app RefLink-arm64.zip && echo \"→ dist/RefLink-arm64.zip\"",
+    "build:fnwatcher": "mkdir -p bin && swiftc -O scripts/fn-watcher.swift -o bin/wisprflow-clipboard-injector-fn-watcher",
+    "build": "node scripts/make-icon.js && npm run build:fnwatcher && npx @electron/packager . \"WisprFlow Clipboard Injector\" --platform=darwin --arch=arm64 --out=dist --overwrite --icon=icon.icns --asar.unpack=\"**/*.node\" --asar.unpackDir=bin",
+    "release": "npm run build && cd dist && rm -f WisprFlow-Clipboard-Injector-arm64.zip && /usr/bin/ditto -c -k --keepParent \"WisprFlow Clipboard Injector-darwin-arm64/WisprFlow Clipboard Injector.app\" WisprFlow-Clipboard-Injector-arm64.zip && echo \"→ dist/WisprFlow-Clipboard-Injector-arm64.zip\"",
+    "install:app": "npm run build && (osascript -e 'quit app \"WisprFlow Clipboard Injector\"' >/dev/null 2>&1 || true) && rm -rf \"/Applications/WisprFlow Clipboard Injector.app\" && /usr/bin/ditto \"dist/WisprFlow Clipboard Injector-darwin-arm64/WisprFlow Clipboard Injector.app\" \"/Applications/WisprFlow Clipboard Injector.app\" && open \"/Applications/WisprFlow Clipboard Injector.app\" && echo \"→ installed /Applications/WisprFlow Clipboard Injector.app\"",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
