@@ -25,6 +25,12 @@ const path = require('path');
 
 const STATUS_RE = /updateDictationStatus: (\w+)/g;
 const POLL_MS = 150;
+// Never slurp more than this per poll; if the file jumped further (huge
+// rotation replacement, first read of a giant file), skip to near the end —
+// only near-real-time statuses matter.
+const MAX_READ_BYTES = 512 * 1024;
+const SKIP_TO_TAIL_BYTES = 64 * 1024;
+const MAX_TAIL_CHARS = 8 * 1024; // a real status line is <200 chars
 
 function defaultLogPath() {
   return path.join(os.homedir(), 'Library', 'Logs', 'Wispr Flow', 'main.log');
@@ -79,6 +85,11 @@ class WisprLogWatcher extends EventEmitter {
     }
     if (st.size === this.offset) return;
 
+    if (st.size - this.offset > MAX_READ_BYTES) {
+      this.offset = st.size - SKIP_TO_TAIL_BYTES;
+      this.tail = '';
+    }
+
     let chunk;
     try {
       const fd = fs.openSync(this.logPath, 'r');
@@ -97,8 +108,8 @@ class WisprLogWatcher extends EventEmitter {
 
     const data = this.tail + chunk;
     const lastNewline = data.lastIndexOf('\n');
-    if (lastNewline === -1) { this.tail = data; return; }
-    this.tail = data.slice(lastNewline + 1);
+    if (lastNewline === -1) { this.tail = data.slice(-MAX_TAIL_CHARS); return; }
+    this.tail = data.slice(lastNewline + 1).slice(-MAX_TAIL_CHARS);
 
     for (const status of extractStatuses(data.slice(0, lastNewline + 1))) {
       this.emit('status', status);
@@ -115,4 +126,4 @@ function extractStatuses(text) {
   return out;
 }
 
-module.exports = { WisprLogWatcher, extractStatuses, defaultLogPath };
+module.exports = { WisprLogWatcher, extractStatuses };

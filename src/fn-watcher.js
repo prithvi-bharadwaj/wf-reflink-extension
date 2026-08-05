@@ -21,7 +21,6 @@ class FnWatcher extends EventEmitter {
   constructor() {
     super();
     this.proc = null;
-    this.ready = false;
     this.failed = false;
   }
 
@@ -45,7 +44,7 @@ class FnWatcher extends EventEmitter {
         buf = buf.slice(idx + 1);
         if (line === 'down') this.emit('key:down');
         else if (line === 'up') this.emit('key:up');
-        else if (line === 'ready') { this.ready = true; this.emit('ready'); }
+        // 'ready' and anything else: ignored
       }
     });
 
@@ -56,9 +55,9 @@ class FnWatcher extends EventEmitter {
 
   _died() {
     // "tap-failed" exit (no Accessibility) or crash. Don't respawn-loop;
-    // main.js re-calls start() whenever hotkeys are re-applied.
+    // session-triggers re-calls start() whenever hotkeys are re-applied
+    // (including its 10s periodic reapply).
     this.proc = null;
-    this.ready = false;
     this.failed = true;
     this.emit('failed');
   }
@@ -70,8 +69,7 @@ class FnWatcher extends EventEmitter {
     p.removeAllListeners('exit');
     p.removeAllListeners('error');
     try { p.kill(); } catch { /* ignore */ }
-    this.ready = false;
   }
 }
 
-module.exports = { FnWatcher, BINARY };
+module.exports = { FnWatcher };

@@ -10,6 +10,7 @@ class ClipboardEngine {
   }
 
   start() {
+    if (this.timer) return;
     this.timer = setInterval(() => this._poll(), this.intervalMs);
   }
 

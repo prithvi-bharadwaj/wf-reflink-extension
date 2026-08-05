@@ -36,6 +36,7 @@ const DEFAULTS = Object.freeze({
   pasteDelayMs: 250,
   triggers: DEFAULT_TRIGGERS,
   onboardingShown: false,
+  loginItemRegistered: false,
 });
 
 // Pre-0.2 settings had separate `hold` and `toggle` bindings. Fold them into
@@ -76,6 +77,7 @@ function load() {
       pasteDelayMs,
       triggers,
       onboardingShown: !!parsed.onboardingShown,
+      loginItemRegistered: !!parsed.loginItemRegistered,
     });
   } catch {
     return DEFAULTS;

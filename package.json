@@ -13,7 +13,7 @@
     "build:fnwatcher": "mkdir -p bin && swiftc -O scripts/fn-watcher.swift -o bin/reflink-fn-watcher",
     "build": "node scripts/make-icon.js && npm run build:fnwatcher && npx @electron/packager . RefLink --platform=darwin --arch=arm64 --out=dist --overwrite --icon=icon.icns --asar.unpack=\"**/*.node\" --asar.unpackDir=bin",
     "release": "npm run build && cd dist && rm -f RefLink-arm64.zip && /usr/bin/ditto -c -k --keepParent RefLink-darwin-arm64/RefLink.app RefLink-arm64.zip && echo \"→ dist/RefLink-arm64.zip\"",
-    "install:app": "npm run build && osascript -e 'quit app \"RefLink\"' >/dev/null 2>&1; rm -rf /Applications/RefLink.app && /usr/bin/ditto dist/RefLink-darwin-arm64/RefLink.app /Applications/RefLink.app && open /Applications/RefLink.app && echo \"→ installed /Applications/RefLink.app\"",
+    "install:app": "npm run build && (osascript -e 'quit app \"RefLink\"' >/dev/null 2>&1 || true) && rm -rf /Applications/RefLink.app && /usr/bin/ditto dist/RefLink-darwin-arm64/RefLink.app /Applications/RefLink.app && open /Applications/RefLink.app && echo \"→ installed /Applications/RefLink.app\"",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

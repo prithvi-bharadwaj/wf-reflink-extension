@@ -8,17 +8,22 @@
 //   ARMED       — user stopped recording. We're waiting for Wispr to write
 //                 its transcription. Only the detector runs.
 //
-// One hotkey drives everything, mirroring Wispr Flow's own semantics:
-//   quick tap            → hands-free recording starts (COLLECTING)
-//   press while active   → recording stops (ARMED)
-//   hold past threshold  → push-to-talk; release stops recording (ARMED)
+// Two drivers, owned by session-triggers.js:
+//   log mode (default)  — Wispr's own dictation log calls start()/arm()/end()
+//                         directly; key events are ignored entirely.
+//   hotkeys (fallback)  — one hotkey mirrors Wispr Flow's press semantics:
+//     quick tap            → hands-free recording starts (COLLECTING)
+//     press while active   → recording stops (ARMED)
+//     hold past threshold  → push-to-talk; release stops recording (ARMED)
 //
 // Transitions:
-//   IDLE → COLLECTING   key down (if Wispr is running)
-//   COLLECTING → ARMED  key up after a long hold, or the next press
+//   IDLE → COLLECTING   start() from the log, or key down (if Wispr running)
+//   COLLECTING → ARMED  arm() from the log ('stopping'), key up after a long
+//                       hold, or the next press
 //   ARMED → IDLE        detector match (inject fires), non-matching
-//                       transcription with an empty queue, or 15 s timeout
-//   ARMED → COLLECTING  key down (user started dictating again)
+//                       transcription with an empty queue, end() from the
+//                       log ('dismissed'/'error'), or 15 s timeout
+//   ARMED → COLLECTING  new recording begins (log 'initializing' / key down)
 
 const { isRunning } = require('./wispr-process');
 

@@ -69,6 +69,11 @@ class Paster {
       }
     } finally {
       if (this.keyListener) this.keyListener.suspended = false;
+      // Resync before restarting: the last pasted segment is still on the
+      // clipboard, and a session that started mid-paste (log-driven sessions
+      // can) captured its baseline earlier — without this the segment would
+      // fire as a phantom "copy" into the new session.
+      this.engine?.resync();
       this.engine?.start();
     }
   }
@@ -98,6 +103,7 @@ class Paster {
       }
     } finally {
       if (this.keyListener) this.keyListener.suspended = false;
+      this.engine?.resync();
       this.engine?.start();
     }
   }

@@ -34,14 +34,17 @@ let wisprPollTimer = null;
 let triggers = null;
 
 app.dock?.hide();
-// Auto-start at login so RefLink is always up when Wispr Flow is. Only from
-// the packaged .app — in dev this would register the bare Electron binary.
-if (app.isPackaged) {
-  app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true });
-}
 
 app.whenReady().then(() => {
   settings = settingsStore.load();
+
+  // Auto-register as a login item on FIRST packaged launch only, so the
+  // tray's "Start at login" toggle actually sticks when turned off. Dev runs
+  // never register (that would pin the bare Electron binary to login).
+  if (app.isPackaged && !settings.loginItemRegistered) {
+    app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true });
+    settings = settingsStore.setField(settings, 'loginItemRegistered', true);
+  }
 
   queue = new ReferenceQueue();
   detector = new TranscriptionDetector(settings.triggers);
@@ -186,7 +189,7 @@ function updateTray() {
     { label: trigSummary, enabled: false },
     { label: 'Session trigger', submenu: buildTriggerSourceSubmenu() },
     { label: 'Hotkey source (fallback)', submenu: buildHotkeySourceSubmenu(started) },
-    { label: `Tap vs hold cutoff: ${settings.holdThresholdMs}ms`, submenu: buildHoldThresholdSubmenu() },
+    { label: `Tap vs hold cutoff (hotkey fallback): ${settings.holdThresholdMs}ms`, submenu: buildHoldThresholdSubmenu() },
     { type: 'separator' },
     { label: 'Paste mode', submenu: buildPasteModeSubmenu() },
     { label: `Paste delay: ${settings.pasteDelayMs}ms`, submenu: buildPasteDelaySubmenu() },
@@ -275,12 +278,17 @@ function buildHotkeySourceSubmenu(started) {
 }
 
 function buildHoldThresholdSubmenu() {
-  return settingsStore.HOLD_THRESHOLD_OPTIONS.map((ms) => ({
-    label: `${ms}ms — ${ms <= 300 ? 'short' : ms <= 350 ? 'default' : 'long'} press counts as hold`,
+  const items = settingsStore.HOLD_THRESHOLD_OPTIONS.map((ms) => ({
+    label: `${ms}ms${ms === 350 ? '  (default)' : ''}`,
     type: 'radio',
     checked: settings.holdThresholdMs === ms,
     click: () => setSetting('holdThresholdMs', ms),
   }));
+  return [
+    { label: 'Presses held longer than this count as hold-to-talk', enabled: false },
+    { type: 'separator' },
+    ...items,
+  ];
 }
 
 function setSetting(key, value) {
@@ -318,6 +326,8 @@ function retryKeyListener() {
   const ok = keyListener.start();
   if (ok) notify('RefLink', 'Listening for hotkeys.');
   else notify('RefLink', 'Still no access. Toggle RefLink in System Settings.');
+  triggers.resetNotices();
+  triggers.apply(true); // fresh grant → give the fn-watcher another shot too
   updateTray();
 }
 

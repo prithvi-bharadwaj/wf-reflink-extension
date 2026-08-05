@@ -39,6 +39,8 @@ test('Fn+key combos are unsupported (uiohook cannot see Fn)', () => {
 test('unknown keycodes and junk are rejected', () => {
   assert.equal(parseCombo('999'), null);
   assert.equal(parseCombo('banana'), null);
+  assert.equal(parseCombo(''), null, "empty combo must not bind key A via Number('') === 0");
+  assert.equal(parseCombo('49+'), null);
 });
 
 test('extractDictationBindings keeps only ptt/popo actions', () => {

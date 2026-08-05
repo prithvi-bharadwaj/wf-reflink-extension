@@ -33,6 +33,7 @@ class SessionTriggers {
     this.logWatcher = new WisprLogWatcher();
     this._syncNotified = false;
     this._fnNotified = false;
+    this._unsupportedNotified = '';
 
     // Key events only drive the session in hotkeys mode — in log mode the
     // log is authoritative and double-driving would reintroduce guessing.
@@ -66,6 +67,7 @@ class SessionTriggers {
 
   resetNotices() {
     this._syncNotified = false;
+    this._fnNotified = false;
   }
 
   apply(force = false) {
@@ -112,6 +114,8 @@ class SessionTriggers {
 
   _applyLogMode(force) {
     if (!force && this.mode === 'log') return;
+    // A session driven by the old source would never receive its stop event.
+    if (this.mode !== 'log') this.session.end();
     this.mode = 'log';
     this.keyListener.setHotkeys([]);
     this.fnWatcher?.stop();
@@ -123,6 +127,7 @@ class SessionTriggers {
     const settings = this.getSettings();
     this.logWatcher.stop();
     const wasLog = this.mode === 'log';
+    if (wasLog) this.session.end(); // same: don't strand a log-driven session
     this.mode = 'hotkeys';
 
     let next = null;
@@ -154,14 +159,21 @@ class SessionTriggers {
     }
 
     const signature = JSON.stringify([next.source, next.uiohook, next.needsFn]);
-    if (!force && !wasLog && signature === this.hotkeyStatus.signature) return;
+    if (!force && !wasLog && signature === this.hotkeyStatus.signature) {
+      // Bindings unchanged, but a crashed fn-watcher still needs a respawn
+      // attempt — this is the path the 10s reapply timer takes.
+      if (next.needsFn) this._startFnWatcher();
+      return;
+    }
 
     this.keyListener.setHotkeys(next.uiohook);
     if (next.needsFn) this._startFnWatcher();
     else this.fnWatcher?.stop();
     this.hotkeyStatus = { source: next.source, labels: next.labels, signature };
-    if (next.unsupported.length > 0) {
-      this.notify('RefLink', `Some Wispr Flow shortcuts use keys RefLink can't watch (Fn combos) — skipped: ${next.unsupported.join(', ')}`);
+    const unsupported = next.unsupported.join(', ');
+    if (unsupported && unsupported !== this._unsupportedNotified) {
+      this._unsupportedNotified = unsupported;
+      this.notify('RefLink', `Some Wispr Flow shortcuts use keys RefLink can't watch (Fn combos) — skipped: ${unsupported}`);
     }
     this.onChange();
   }
@@ -184,7 +196,13 @@ class SessionTriggers {
         this.notify('RefLink', 'Fn-key helper failed to start — check Accessibility permission, or record a manual hotkey.');
       });
     }
-    this.fnWatcher.start();
+    // start() returns false when the compiled helper is missing entirely
+    // (dev checkout without `npm run build`) — that emits no 'failed' event,
+    // so surface it here instead of leaving the Fn key silently inert.
+    if (!this.fnWatcher.start() && !this._fnNotified) {
+      this._fnNotified = true;
+      this.notify('RefLink', 'Fn-key helper missing — run `npm run build`, or record a manual hotkey.');
+    }
   }
 }
 

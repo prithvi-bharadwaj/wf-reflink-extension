@@ -86,14 +86,14 @@ class KeyListener extends EventEmitter {
   }
 
   _onUp(e) {
-    if (this.suspended) return;
-    if (this.recording) return;
     // Match keyup by keycode alone: if the hotkey has modifiers (⌥ Space) and
     // the user releases the modifier first, the main key's keyup arrives with
     // altKey=false and a strict match would leave us stuck "held".
     if (this._heldKeycode === e.keycode) {
+      // Always clear the held state — a release swallowed during paste
+      // suspension must not make the NEXT press look like auto-repeat.
       this._heldKeycode = null;
-      this.emit('key:up');
+      if (!this.suspended && !this.recording) this.emit('key:up');
     }
   }
 }

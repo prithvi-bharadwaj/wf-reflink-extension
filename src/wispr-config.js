@@ -13,8 +13,8 @@
 //
 // The Fn key needs special handling: uiohook never sees it (macOS delivers
 // it only as a flagsChanged event, which libuiohook doesn't map), so an
-// Fn-only combo is returned as { fnOnly: true } and main.js routes it to
-// the fn-watcher helper instead of the uiohook listener.
+// Fn-only combo is returned as { fnOnly: true } and session-triggers.js
+// routes it to the fn-watcher helper instead of the uiohook listener.
 
 const fs = require('fs');
 const os = require('os');
@@ -85,8 +85,10 @@ function configPath() {
 // "49+58" → binding, or null if the combo can't be matched by any of our
 // listeners. Returns { fnOnly: true, label } for the bare Fn key.
 function parseCombo(combo) {
-  const codes = String(combo).split('+').map((s) => Number(s.trim()));
-  if (codes.length === 0 || codes.some((c) => !Number.isInteger(c))) return null;
+  const parts = String(combo).split('+').map((s) => s.trim());
+  // Strictly digits — Number('') is 0, which would silently bind key A.
+  if (parts.some((p) => !/^\d+$/.test(p))) return null;
+  const codes = parts.map(Number);
 
   const modifiers = { alt: false, ctrl: false, meta: false, shift: false };
   let fn = false;
@@ -147,4 +149,4 @@ function readDictationBindings() {
   }
 }
 
-module.exports = { configPath, parseCombo, extractDictationBindings, readDictationBindings, DICTATION_ACTIONS };
+module.exports = { configPath, parseCombo, extractDictationBindings, readDictationBindings };
