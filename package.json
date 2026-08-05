@@ -1,6 +1,6 @@
 {
   "name": "reflink",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Clipboard reference injector for Wispr Flow — auto-links copied items into dictated text",
   "license": "MIT",
   "author": "Prithvi Bharadwaj",

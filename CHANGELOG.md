@@ -30,6 +30,10 @@ Skip internal refactors and test-only commits unless they change behavior.
 
 ## [Unreleased]
 
+(nothing yet)
+
+## [0.2.0] - 2026-08-05
+
 ### Added
 
 - hotkeys now sync automatically from Wispr Flow's own settings (`config.json` → `ptt` and `popo` shortcuts), live-updating when you change them in Wispr Flow; manual mode still available via tray → Hotkey source
