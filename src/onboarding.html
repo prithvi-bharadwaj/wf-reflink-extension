@@ -4,622 +4,712 @@
 <meta charset="utf-8" />
 <title>WisprFlow Clipboard Injector — Welcome</title>
 <style>
+  /* Wispr Flow design language: cream canvas, ink borders (no shadows),
+     lavender CTAs, forest teal for success, ember orange only for "active". */
+  :root {
+    --cream:   #ffffeb;
+    --ink:     #1a1a1a;
+    --charcoal:#222222;
+    --fog:     #8a8a80;
+    --stone:   #e4e4d0;
+    --lavender:#f0d7ff;
+    --forest:  #034f46;
+    --ember:   #ffa946;
+    --serif: 'EB Garamond', 'Cormorant Garamond', 'Hoefler Text', Georgia, serif;
+    --sans:  'Figtree', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  }
   html, body {
-    margin: 0;
-    padding: 0;
+    margin: 0; padding: 0;
     background: transparent;
-    width: 100vw;
-    height: 100vh;
+    width: 100vw; height: 100vh;
     overflow: hidden;
-    color: #eee;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    font-family: var(--sans);
+    color: var(--ink);
     user-select: none;
     -webkit-user-select: none;
     cursor: default;
   }
   * { box-sizing: border-box; }
 
-  .wash {
-    position: fixed; inset: 0;
-    background: rgba(10, 10, 12, 0.75);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-  }
-
-  .panel { display: none; position: fixed; inset: 0; }
-  .panel.active { display: block; animation: fadeIn 0.28s ease-out; }
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(6px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  /* Step 1: faux menu bar + halo + arrow */
-  .faux-menubar {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 26px;
-    background: rgba(28, 28, 32, 0.96);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid rgba(255,255,255,0.06);
-    display: flex;
-    align-items: center;
-    padding: 0 14px;
-    font-size: 12.5px;
-    color: #d8d8d8;
-    z-index: 2;
-  }
-  .faux-menubar .left { display: flex; gap: 16px; align-items: center; }
-  .faux-menubar .apple { font-size: 14px; line-height: 1; }
-  .faux-menubar .app-name { font-weight: 600; }
-  .faux-menubar .right {
-    margin-left: auto;
-    display: flex;
-    gap: 14px;
-    align-items: center;
-    font-size: 12px;
-    color: #c4c4c4;
-    position: relative;
-  }
-  .faux-tray {
-    position: absolute;
-    top: 13px;
-    left: 50%;
-    width: 16px; height: 16px;
-    transform: translate(-50%, -50%);
-    display: flex; align-items: center; justify-content: center;
-    z-index: 3;
-  }
-  .mb-clock {
-    font-variant-numeric: tabular-nums;
-    color: #c4c4c4;
-    font-size: 12.5px;
-  }
-  .faux-tray-icon {
-    width: 12px; height: 12px; border-radius: 3px;
-    background: linear-gradient(135deg, #f0f0f0 0%, #b4b4b4 100%);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 8px;
-    font-weight: 800;
-    color: #1a1a1a;
-    position: relative;
-    z-index: 2;
-  }
-  .tray-halo {
-    position: absolute;
-    top: 50%; left: 50%;
-    width: 56px; height: 56px;
-    transform: translate(-50%, -50%);
-    background: radial-gradient(circle, rgba(140, 210, 255, 0.55) 0%, rgba(140, 210, 255, 0.08) 45%, transparent 75%);
-    border-radius: 50%;
-    animation: pulse 2.2s ease-in-out infinite;
-    pointer-events: none;
-    z-index: 1;
-  }
-  @keyframes pulse {
-    0%, 100% { transform: translate(-50%, -50%) scale(1);    opacity: 0.85; }
-    50%      { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
-  }
-  .arrow-svg {
-    position: fixed;
-    pointer-events: none;
-    left: 0; top: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: 3;
-  }
-
+  /* ---------- Card shell ---------- */
   .card {
-    position: fixed;
-    background: rgba(28, 28, 32, 0.94);
-    backdrop-filter: blur(30px);
-    -webkit-backdrop-filter: blur(30px);
-    border: 1px solid rgba(255,255,255,0.09);
-    border-radius: 16px;
-    box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.03);
-    color: #f4f4f6;
+    position: fixed; inset: 0;
+    margin: 6px;
+    background: var(--cream);
+    border: 2px solid var(--ink);
+    border-radius: 32px;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    animation: cardIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .card-bottom {
-    left: 50%;
-    bottom: 88px;
-    transform: translateX(-50%);
-    width: 480px;
-    padding: 26px 30px 22px;
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to   { opacity: 1; transform: none; }
   }
-  .card-hero {
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 580px;
+
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px 0;
+    -webkit-app-region: drag;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; font-weight: 600; color: var(--ink);
+    letter-spacing: 0.1px;
+  }
+  .brand .mark {
+    font-family: 'SF Mono', ui-monospace, monospace;
+    font-size: 13px; font-weight: 700;
+    padding: 3px 8px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--cream);
+  }
+  .close-x {
+    -webkit-app-region: no-drag;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--cream);
+    color: var(--ink);
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.12s;
+    font-family: var(--sans);
+  }
+  .close-x:hover { background: var(--lavender); }
+
+  .card-body {
+    flex: 1;
+    padding: 18px 40px 0;
+    display: flex; flex-direction: column;
+    min-height: 0;
+  }
+  .card-footer {
+    padding: 18px 28px 22px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 2px solid var(--stone);
+  }
+
+  .step-soft {
+    font-size: 13px; color: var(--fog); font-weight: 500;
+    margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 38px;
+    line-height: 1.08;
+    letter-spacing: -0.8px;
+    color: var(--ink);
+  }
+  h1 .uline { position: relative; white-space: nowrap; }
+  h1 .uline svg {
+    position: absolute; left: -2%; bottom: -8px;
+    width: 104%; height: 12px;
+    overflow: visible;
+  }
+  h1 .uline svg path {
+    stroke: var(--lavender); stroke-width: 6; fill: none;
+    stroke-linecap: round;
+    stroke-dasharray: 300; stroke-dashoffset: 300;
+  }
+  .panel.active h1 .uline svg path { animation: drawLine 0.7s 0.35s ease-out forwards; }
+  @keyframes drawLine { to { stroke-dashoffset: 0; } }
+
+  p.lede {
+    margin: 14px 0 0;
+    font-size: 15px; line-height: 1.5;
+    color: var(--charcoal);
+    max-width: 520px;
+  }
+  p.lede .accent { color: var(--forest); font-weight: 600; }
+
+  /* ---------- Panels ---------- */
+  .panel { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .panel.active { display: flex; animation: panelIn 0.3s ease-out; }
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateX(12px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Footer controls ---------- */
+  .dots { display: flex; gap: 7px; align-items: center; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--cream);
+    transition: background 0.2s, transform 0.2s;
+  }
+  .dot.active { background: var(--ink); transform: scale(1.15); }
+  .dot.done { background: var(--lavender); }
+
+  .btn-row { display: flex; gap: 10px; align-items: center; }
+  .btn {
+    font-family: var(--sans);
+    font-size: 15px; font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 12px;
+    border: 2px solid var(--ink);
+    background: var(--cream);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .btn:hover { background: #f7f7dd; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--lavender); font-weight: 600; }
+  .btn-primary:hover { background: #e9c8ff; }
+  .btn-primary[disabled] { opacity: 0.4; cursor: not-allowed; }
+  .btn-ghost {
+    border: none; background: transparent;
+    color: var(--fog); font-weight: 500;
+    padding: 9px 12px;
+  }
+  .btn-ghost:hover { color: var(--ink); background: transparent; }
+
+  /* ---------- Step 1: menu bar ---------- */
+  .menubar-stage {
+    margin-top: 26px;
+    border: 2px solid var(--ink);
+    border-radius: 20px;
+    overflow: hidden;
+    background: #fdfde3;
+  }
+  .mini-menubar {
+    display: flex; align-items: center;
+    padding: 8px 14px;
+    background: var(--cream);
+    border-bottom: 2px solid var(--stone);
+    font-size: 12px; color: var(--fog); gap: 12px;
+  }
+  .mini-menubar .spacer { flex: 1; }
+  .mini-menubar .glyph { color: var(--charcoal); }
+  .mini-icon {
+    font-family: 'SF Mono', ui-monospace, monospace;
+    font-size: 12px; font-weight: 700; color: var(--ink);
+    position: relative;
+    padding: 2px 5px;
+    border-radius: 6px;
+  }
+  .mini-icon .ring {
+    position: absolute; inset: -7px;
+    border: 2.5px solid var(--ember);
+    border-radius: 10px;
+    animation: ringPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes ringPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50%      { transform: scale(1.25); opacity: 0.45; }
+  }
+  .menubar-caption {
+    padding: 14px 18px 16px;
+    font-size: 14px; line-height: 1.45; color: var(--charcoal);
+  }
+  .menubar-caption strong { font-weight: 600; }
+  .point-note {
+    display: inline-flex; align-items: center; gap: 7px;
+    margin-top: 10px;
+    padding: 5px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 9999px;
+    background: var(--lavender);
+    font-size: 13px; font-weight: 600;
+    animation: nudge 2s ease-in-out infinite;
+  }
+  @keyframes nudge {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-3px); }
+  }
+
+  /* ---------- Step 2: animated demo ---------- */
+  .demo-stage {
+    margin-top: 22px;
+    flex: 1; min-height: 0;
+    border: 2px solid var(--ink);
+    border-radius: 20px;
+    background: #fdfde3;
+    position: relative;
     overflow: hidden;
   }
-  .card-hero .hero-body { padding: 28px 34px 24px; }
-  .card-hero .hero-footer {
-    padding: 16px 34px 22px;
-    border-top: 1px solid rgba(255,255,255,0.05);
-    background: rgba(255,255,255,0.015);
-    display: flex; justify-content: space-between; align-items: center;
+  .scene {
+    position: absolute; inset: 0;
+    padding: 22px 26px;
+    display: flex; flex-direction: column; justify-content: center; gap: 14px;
+    opacity: 0; transform: translateX(18px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    pointer-events: none;
   }
+  .scene.on { opacity: 1; transform: none; }
+  .scene-tag {
+    position: absolute; top: 14px; left: 18px;
+    font-size: 11px; font-weight: 700; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--fog);
+  }
+  .scene-caption { font-size: 14px; color: var(--charcoal); line-height: 1.4; }
 
-  .step-label {
-    font-size: 10.5px;
-    letter-spacing: 1.6px;
-    text-transform: uppercase;
-    color: #7a7a7e;
-    font-weight: 600;
-  }
-  .card h1 {
-    margin: 10px 0 0;
-    font-size: 24px;
-    font-weight: 600;
-    letter-spacing: -0.4px;
-    color: #f4f4f6;
-    line-height: 1.2;
-  }
-  .card p {
-    margin-top: 10px;
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: #9a9a9e;
-    font-weight: 400;
-  }
-  .card p em { font-style: normal; color: #8fe6b5; font-weight: 500; }
-
-  .card-footer {
-    margin-top: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .dots { display: flex; gap: 6px; }
-  .dot {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: rgba(255,255,255,0.16);
-    transition: background 0.2s;
-  }
-  .dot.active { background: rgba(255,255,255,0.75); }
-
-  .btn {
-    padding: 8px 16px;
-    border-radius: 8px;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.12);
-    color: #f0f0f2;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.12s, border-color 0.12s;
-  }
-  .btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.18); }
-  .btn-primary {
-    padding: 9px 18px;
-    border-radius: 8px;
-    background: linear-gradient(180deg, #f4f4f6 0%, #e0e0e4 100%);
-    color: #101012;
-    border: none;
-    font-weight: 600;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 4px 16px rgba(255,255,255,0.06);
-    font-family: inherit;
-    font-size: 13px;
-    cursor: pointer;
-  }
-  .btn-primary:hover { filter: brightness(1.05); }
-  .btn-primary[disabled] { cursor: not-allowed; opacity: 0.4; }
-  .btn-ghost {
-    background: transparent;
-    border: none;
-    color: #8a8a8e;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .btn-ghost:hover { color: #c8c8cc; background: rgba(255,255,255,0.04); }
-  .btn-row { display: flex; gap: 8px; align-items: center; }
-
-  /* Step 2: demo frames */
-  .demo {
-    display: flex; flex-direction: column; gap: 10px;
-    margin-top: 18px;
-    margin-bottom: 4px;
-  }
-  .frame {
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 10px;
-    padding: 12px 14px;
+  /* Flow pill (Wispr's recording bubble) */
+  .flow-pill {
+    align-self: center;
     display: flex; align-items: center; gap: 12px;
-    font-size: 13.5px;
-    color: #d8d8da;
+    padding: 10px 20px;
+    background: var(--cream);
+    border: 2px solid var(--ink);
+    border-radius: 9999px;
   }
-  .frame-badge {
-    min-width: 22px; height: 22px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.08);
-    color: #aaa;
-    font-size: 11px; font-weight: 600;
-    display: flex; align-items: center; justify-content: center;
+  .rec-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--ember);
+    animation: blink 1.1s ease-in-out infinite;
   }
-  .trigger {
-    display: inline-block;
-    padding: 1px 7px;
-    background: rgba(130, 230, 180, 0.16);
-    color: #8fe6b5;
-    border-radius: 5px;
-    font-weight: 500;
-  }
-  .link-pill {
-    display: inline-block;
-    padding: 1px 7px;
-    background: rgba(130, 230, 180, 0.16);
-    color: #8fe6b5;
-    border-radius: 5px;
-    font-weight: 500;
-    font-family: "SF Mono", ui-monospace, monospace;
-    font-size: 12.5px;
-  }
-  .wave {
-    display: inline-flex; gap: 2px; align-items: center; margin-right: 4px;
-  }
+  @keyframes blink { 50% { opacity: 0.25; } }
+  .wave { display: flex; gap: 3px; align-items: center; height: 22px; }
   .wave span {
-    width: 2px; background: #8fe6b5; border-radius: 1px; display: block;
+    width: 3px; border-radius: 2px; background: var(--ink);
+    animation: waveBounce 0.9s ease-in-out infinite;
   }
-  .wave span:nth-child(1) { height: 6px; }
-  .wave span:nth-child(2) { height: 12px; }
-  .wave span:nth-child(3) { height: 18px; }
-  .wave span:nth-child(4) { height: 10px; }
-  .wave span:nth-child(5) { height: 14px; }
-  .wave span:nth-child(6) { height: 7px; }
+  .wave span:nth-child(1) { animation-delay: 0s; }
+  .wave span:nth-child(2) { animation-delay: 0.12s; }
+  .wave span:nth-child(3) { animation-delay: 0.24s; }
+  .wave span:nth-child(4) { animation-delay: 0.36s; }
+  .wave span:nth-child(5) { animation-delay: 0.48s; }
+  .wave span:nth-child(6) { animation-delay: 0.6s; }
+  .wave span:nth-child(7) { animation-delay: 0.72s; }
+  @keyframes waveBounce {
+    0%, 100% { height: 6px; }
+    50%      { height: 20px; }
+  }
+
+  .spoken {
+    align-self: center;
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    min-height: 30px;
+  }
+  .spoken .trigger-chip {
+    padding: 1px 9px;
+    background: var(--lavender);
+    border: 2px solid var(--ink);
+    border-radius: 9999px;
+    font-family: var(--sans);
+    font-size: 14px; font-weight: 600;
+    white-space: nowrap;
+  }
+  /* typewriter */
+  .type-wrap { display: inline-block; overflow: hidden; white-space: nowrap; vertical-align: bottom; max-width: 0; }
+  .scene.on .type-wrap { animation: typeIn 1.6s steps(30) 0.3s forwards; }
+  @keyframes typeIn { to { max-width: 100%; } }
+
+  .keycap-row { align-self: center; display: flex; gap: 6px; align-items: center; }
   .keycap {
-    display: inline-flex; align-items: center;
-    padding: 2px 7px;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-bottom: 2px solid rgba(0,0,0,0.35);
-    border-radius: 5px;
-    font-family: "SF Mono", ui-monospace, monospace;
-    font-size: 11.5px;
-    color: #ddd;
-    margin: 0 1px;
-  }
-
-  /* Step 3: accessibility */
-  .status-row {
-    margin-top: 18px;
-    padding: 12px 14px;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 9px;
-    display: flex; align-items: center; gap: 10px;
-    font-size: 13px;
-  }
-  .status-dot {
-    width: 10px; height: 10px; border-radius: 50%;
-    background: #ff9f4a;
-    box-shadow: 0 0 8px rgba(255, 159, 74, 0.5);
-  }
-  .status-dot.granted {
-    background: #4cd964;
-    box-shadow: 0 0 8px rgba(76, 217, 100, 0.6);
-  }
-  .status-text { color: #d8d8da; font-weight: 500; }
-  .status-text.granted { color: #8fe6b5; }
-
-  .action-stack {
-    margin-top: 14px;
-    display: flex; gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  /* Step 4: hotkeys */
-  .hotkey-rows { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
-  .hotkey-row {
-    padding: 12px 14px;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.06);
+    padding: 8px 14px;
+    border: 2px solid var(--ink);
+    border-bottom-width: 4px;
     border-radius: 10px;
-    display: flex; align-items: center; gap: 14px;
+    background: var(--cream);
+    font-family: 'SF Mono', ui-monospace, monospace;
+    font-size: 16px; font-weight: 600;
   }
-  .hotkey-info { flex: 1; min-width: 0; }
-  .hotkey-label-sm {
-    font-size: 12px;
-    color: #8a8a8e;
-    font-weight: 500;
+  .scene.on .keycap { animation: keyPress 1.4s ease-in-out 0.5s; }
+  @keyframes keyPress {
+    0%, 100% { transform: none; border-bottom-width: 4px; }
+    18%, 40% { transform: translateY(3px); border-bottom-width: 2px; background: var(--lavender); }
   }
-  .hotkey-value {
-    margin-top: 3px;
-    font-size: 14px;
-    color: #f0f0f2;
-    font-weight: 600;
-    letter-spacing: -0.1px;
+  .copied-chip {
+    align-self: center;
+    padding: 4px 14px;
+    background: var(--forest); color: var(--cream);
+    border: 2px solid var(--ink);
+    border-radius: 9999px;
+    font-family: 'SF Mono', ui-monospace, monospace;
+    font-size: 13px;
+    opacity: 0; transform: translateY(10px) scale(0.9);
   }
-  .hotkey-value.unbound { color: #888; font-weight: 500; }
+  .scene.on .copied-chip { animation: chipPop 0.5s 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+  @keyframes chipPop { to { opacity: 1; transform: none; } }
+  .queue-note {
+    align-self: center;
+    font-size: 13px; color: var(--fog);
+    display: flex; align-items: center; gap: 8px;
+    opacity: 0;
+  }
+  .scene.on .queue-note { animation: fadeUp 0.4s 2.1s ease-out forwards; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .queue-note .mono { font-family: 'SF Mono', ui-monospace, monospace; font-weight: 700; color: var(--ink); }
 
-  /* Persistent skip */
-  .skip-tour {
-    position: fixed;
-    top: 48px;
-    right: 40px;
-    font-size: 12px;
-    color: #8a8a8e;
-    padding: 7px 13px;
-    border-radius: 8px;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.06);
+  .result-line {
+    align-self: center;
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    padding: 14px 22px;
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+    background: var(--cream);
+    position: relative; overflow: hidden;
+  }
+  .result-line .link-chip {
+    padding: 1px 9px;
+    background: var(--lavender);
+    border: 2px solid var(--ink);
+    border-radius: 9999px;
+    font-family: 'SF Mono', ui-monospace, monospace;
+    font-size: 13px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .result-line::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgba(240, 215, 255, 0.55) 50%, transparent 70%);
+    transform: translateX(-100%);
+  }
+  .scene.on .result-line::after { animation: shine 1.2s 0.6s ease-in-out; }
+  @keyframes shine { to { transform: translateX(100%); } }
+
+  /* ---------- Step 3: permission ---------- */
+  .perm-box {
+    margin-top: 22px;
+    border: 2px solid var(--ink);
+    border-radius: 20px;
+    background: #fdfde3;
+    padding: 20px 22px;
+  }
+  .perm-status {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 15px; font-weight: 600;
+  }
+  .status-bulb {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--ember);
+    flex-shrink: 0;
+  }
+  .status-bulb.waiting { animation: blink 1.1s ease-in-out infinite; }
+  .status-bulb.granted { background: var(--forest); animation: none; }
+  .perm-sub { margin: 8px 0 0 26px; font-size: 13.5px; color: var(--fog); line-height: 1.45; }
+  .perm-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
+  .spinner {
+    width: 18px; height: 18px; flex-shrink: 0;
+    border-radius: 50%;
+    border: 3px solid var(--stone);
+    border-top-color: var(--ember);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .granted-check {
+    display: none;
+    width: 20px; height: 20px; flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--forest);
+    color: var(--cream);
+    font-size: 12px; font-weight: 800;
+    align-items: center; justify-content: center;
+    animation: chipPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* ---------- Step 4: hotkey ---------- */
+  .hotkey-box {
+    margin-top: 22px;
+    border: 2px solid var(--ink);
+    border-radius: 20px;
+    background: #fdfde3;
+    padding: 18px 22px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .hotkey-info { flex: 1; }
+  .hotkey-label-sm { font-size: 12.5px; color: var(--fog); font-weight: 600; }
+  .hotkey-value {
+    margin-top: 4px;
+    font-size: 18px; font-weight: 600; color: var(--ink);
+    font-family: 'SF Mono', ui-monospace, monospace;
+  }
+  .auto-note {
+    margin-top: 14px;
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 13.5px; color: var(--charcoal); line-height: 1.45;
+  }
+  .auto-note .tick {
+    color: var(--forest); font-weight: 800; font-size: 14px; margin-top: 1px;
+  }
+
+  /* ---------- Pill mode (waiting for permission) ---------- */
+  body.pill .card { display: none; }
+  .perm-pill {
+    display: none;
+    position: fixed; inset: 6px;
+    background: var(--cream);
+    border: 2px solid var(--ink);
+    border-radius: 9999px;
+    align-items: center; gap: 14px;
+    padding: 0 22px;
+  }
+  body.pill .perm-pill { display: flex; animation: cardIn 0.3s ease-out; }
+  .perm-pill .pill-text { flex: 1; min-width: 0; }
+  .perm-pill .pill-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .perm-pill .pill-sub { font-size: 12px; color: var(--fog); margin-top: 1px; }
+  .pill-back {
+    border: 2px solid var(--ink);
+    background: var(--cream);
+    border-radius: 9999px;
+    font-family: var(--sans);
+    font-size: 12px; font-weight: 600;
+    padding: 5px 12px;
     cursor: pointer;
-    transition: color 0.12s, background 0.12s;
   }
-  .skip-tour:hover { color: #ddd; background: rgba(255,255,255,0.08); }
-  .skip-tour kbd {
-    font-family: "SF Mono", ui-monospace, monospace;
-    font-size: 10px;
-    padding: 1px 5px;
-    margin-left: 4px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 3px;
-    color: #aaa;
-  }
+  .pill-back:hover { background: var(--lavender); }
 </style>
 </head>
 <body>
-  <div class="wash"></div>
-
-  <!-- Step 1: Faux menu bar + halo + dynamic arrow -->
-  <div class="panel active" data-step="1">
-    <div class="faux-menubar">
-      <div class="left">
-        <span class="apple"></span>
-        <span class="app-name">Finder</span>
-        <span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span>
-      </div>
-      <div class="right" id="menubar-right">
-        <span class="mb-clock">Thu 3:14 PM</span>
-      </div>
-      <div class="faux-tray" id="faux-tray">
-        <div class="tray-halo"></div>
-        <div class="faux-tray-icon">W</div>
-      </div>
+  <!-- Corner pill shown while the user is in System Settings -->
+  <div class="perm-pill">
+    <div class="spinner" id="pill-spinner"></div>
+    <div class="granted-check" id="pill-check">✓</div>
+    <div class="pill-text">
+      <div class="pill-title" id="pill-title">Waiting for permission…</div>
+      <div class="pill-sub" id="pill-sub">Toggle the app on — I'll notice by myself</div>
     </div>
-
-    <svg class="arrow-svg" id="step1-arrow"></svg>
-
-    <div class="card card-bottom">
-      <div class="step-label">Step 1 of 4</div>
-      <h1>WisprFlow Clipboard Injector lives up here.</h1>
-      <p>No window. No Dock. Just a menu-bar icon that listens while you dictate with Wispr Flow.</p>
-      <div class="card-footer">
-        <div class="dots">
-          <div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
-        </div>
-        <button class="btn-primary" data-action="next">Got it →</button>
-      </div>
-    </div>
+    <button class="pill-back" data-action="restore">Back</button>
   </div>
 
-  <!-- Step 2: Hero Demo -->
-  <div class="panel" data-step="2">
-    <div class="card card-hero">
-      <div class="hero-body">
-        <div class="step-label">Step 2 of 4 · The trick</div>
-        <h1>Say it. Copy it. It lands.</h1>
-        <div class="demo">
-          <div class="frame">
-            <div class="frame-badge">1</div>
-            <div>
-              <span class="wave"><span></span><span></span><span></span><span></span><span></span><span></span></span>
-              You say: "Check out <span class="trigger">inserted link</span> — so cool."
+  <div class="card">
+    <div class="card-header">
+      <div class="brand"><span class="mark">[ • ]</span> WisprFlow Clipboard Injector</div>
+      <button class="close-x" data-action="skip" title="Close (esc)">✕</button>
+    </div>
+
+    <div class="card-body">
+      <!-- Step 1: where it lives -->
+      <div class="panel active" data-step="1">
+        <div class="step-soft">Welcome — this takes under a minute</div>
+        <h1>It lives in your <span class="uline">menu bar<svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M2 7 Q 30 2, 55 6 T 98 5"/></svg></span>.</h1>
+        <p class="lede">No window, no Dock icon. Just a quiet little mark that listens while you dictate with Wispr Flow.</p>
+        <div class="menubar-stage">
+          <div class="mini-menubar">
+            <span class="spacer"></span>
+            <span class="glyph">◐</span>
+            <span class="mini-icon" id="mini-icon">[ • ]<span class="ring"></span></span>
+            <span>Thu 3:14 PM</span>
+          </div>
+          <div class="menubar-caption">
+            <strong>Look up at your real menu bar</strong> — we're pointing at it right now.
+            <div class="point-note" id="point-note">☝ It's this icon, highlighted above</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: animated demo -->
+      <div class="panel" data-step="2">
+        <div class="step-soft">Here's the trick</div>
+        <h1>Say it, copy it, <span class="uline">it lands<svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M2 7 Q 30 2, 55 6 T 98 5"/></svg></span>.</h1>
+        <div class="demo-stage" id="demo-stage">
+          <div class="scene" data-scene="0">
+            <div class="scene-tag">1 · Dictate</div>
+            <div class="flow-pill">
+              <div class="rec-dot"></div>
+              <div class="wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
             </div>
+            <div class="spoken"><span class="type-wrap">“Check out <span class="trigger-chip">insert link</span> — so cool.”</span></div>
+            <div class="scene-caption" style="text-align:center;">Dictate normally, and say a trigger phrase like <b>“insert link”</b>.</div>
           </div>
-          <div class="frame">
-            <div class="frame-badge">2</div>
-            <div>You press <span class="keycap">⌘</span><span class="keycap">C</span> on <span class="link-pill">github.com/x/y</span></div>
+          <div class="scene" data-scene="1">
+            <div class="scene-tag">2 · Copy</div>
+            <div class="keycap-row"><span class="keycap">⌘</span><span class="keycap">C</span></div>
+            <div class="copied-chip">github.com/you/project</div>
+            <div class="queue-note">queued in <span class="mono">[ • ]</span> — copy as many as you say triggers</div>
+            <div class="scene-caption" style="text-align:center;">Mid-dictation, copy the thing you meant.</div>
           </div>
-          <div class="frame">
-            <div class="frame-badge">3</div>
-            <div>Wispr pastes: "Check out <span class="link-pill">github.com/x/y</span> — so cool."</div>
+          <div class="scene" data-scene="2">
+            <div class="scene-tag">3 · It lands</div>
+            <div class="result-line">“Check out <span class="link-chip">github.com/you/project</span> — so cool.”</div>
+            <div class="scene-caption" style="text-align:center;">When Wispr pastes, every trigger is swapped for what you copied — in order.</div>
           </div>
         </div>
-        <p>Say <em>"inserted link"</em> or <em>"embedded image"</em> and press ⌘C while dictating. WisprFlow Clipboard Injector swaps each trigger with the next thing you copied, in order.</p>
       </div>
-      <div class="hero-footer">
-        <div class="dots">
-          <div class="dot"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div>
+
+      <!-- Step 3: permission -->
+      <div class="panel" data-step="3">
+        <div class="step-soft">One quick permission — almost done</div>
+        <h1>One permission, <span class="uline">two jobs<svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M2 7 Q 30 2, 55 6 T 98 5"/></svg></span>.</h1>
+        <p class="lede">macOS Accessibility lets it paste references into your transcription and watch your dictation hotkey. <span class="accent">That's the only permission it ever asks for.</span></p>
+        <div class="perm-box">
+          <div class="perm-status">
+            <div class="status-bulb waiting" id="ax-bulb"></div>
+            <span id="ax-text">Checking…</span>
+            <div class="granted-check" id="ax-check">✓</div>
+          </div>
+          <div class="perm-sub" id="ax-sub">Click below — System Settings will open, and this window will tuck itself into the corner so you can see what you're doing. It comes back on its own.</div>
+          <div class="perm-actions">
+            <button class="btn btn-primary" data-action="open-accessibility" id="ax-open">Open System Settings</button>
+          </div>
         </div>
-        <div class="btn-row">
-          <button class="btn-ghost" data-action="back">Back</button>
-          <button class="btn-primary" data-action="next">Continue →</button>
+      </div>
+
+      <!-- Step 4: hotkey -->
+      <div class="panel" data-step="4">
+        <div class="step-soft">Almost done</div>
+        <h1>No setup — it <span class="uline">follows Wispr<svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M2 7 Q 30 2, 55 6 T 98 5"/></svg></span>.</h1>
+        <p class="lede">It watches Wispr Flow's own recording state, so capture starts and stops with your dictation automatically — whatever hotkey or press style you use.</p>
+        <div class="auto-note"><span class="tick">✓</span><span>Change your Wispr Flow hotkey later? It follows along. Nothing to reconfigure.</span></div>
+        <div class="hotkey-box">
+          <div class="hotkey-info">
+            <div class="hotkey-label-sm">Manual fallback hotkey (optional) · tap or hold</div>
+            <div class="hotkey-value" id="hotkey-value">⌥ Space</div>
+          </div>
+          <button class="btn" data-action="record-hotkey">Record</button>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- Step 3: Accessibility -->
-  <div class="panel" data-step="3">
-    <div class="card card-hero">
-      <div class="hero-body">
-        <div class="step-label">Step 3 of 4 · One-time setup</div>
-        <h1>One permission, two jobs.</h1>
-        <p>macOS needs Accessibility permission so WisprFlow Clipboard Injector can paste your references into the transcription (a synthesized ⌘V) and watch hotkeys if log sync is unavailable. This is the only permission we ask for.</p>
-        <div class="status-row">
-          <div class="status-dot" id="ax-dot"></div>
-          <div class="status-text" id="ax-text">Checking…</div>
-        </div>
-        <div class="action-stack">
-          <button class="btn" data-action="open-accessibility">Open System Settings →</button>
-          <button class="btn" data-action="check-accessibility">I granted it — check again</button>
-        </div>
+    <div class="card-footer">
+      <div class="dots" id="dots">
+        <div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
       </div>
-      <div class="hero-footer">
-        <div class="dots">
-          <div class="dot"></div><div class="dot"></div><div class="dot active"></div><div class="dot"></div>
-        </div>
-        <div class="btn-row">
-          <button class="btn-ghost" data-action="back">Back</button>
-          <button class="btn-primary" data-action="next" id="ax-next" disabled style="opacity:0.4;cursor:not-allowed;">Continue →</button>
-        </div>
+      <div class="btn-row">
+        <button class="btn-ghost" data-action="back" id="btn-back" style="visibility:hidden;">Back</button>
+        <button class="btn btn-primary" data-action="next" id="btn-next">Got it</button>
       </div>
     </div>
   </div>
-
-  <!-- Step 4: Hotkeys -->
-  <div class="panel" data-step="4">
-    <div class="card card-hero">
-      <div class="hero-body">
-        <div class="step-label">Step 4 of 4 · Your keys</div>
-        <h1>No setup. It follows Wispr.</h1>
-        <p>WisprFlow Clipboard Injector watches Wispr Flow's own recording state, so capture starts and stops with your dictation automatically — whatever hotkey or press style you use, including changes you make later. If that ever fails, it falls back to watching your Wispr hotkeys directly. You can also record a dedicated manual key below (optional).</p>
-        <div class="hotkey-rows">
-          <div class="hotkey-row">
-            <div class="hotkey-info">
-              <div class="hotkey-label-sm">Manual hotkey (optional) · tap or hold</div>
-              <div class="hotkey-value" id="hotkey-value">⌥ Space</div>
-            </div>
-            <button class="btn" data-action="record-hotkey">Record</button>
-          </div>
-        </div>
-      </div>
-      <div class="hero-footer">
-        <div class="dots">
-          <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot active"></div>
-        </div>
-        <div class="btn-row">
-          <button class="btn-ghost" data-action="back">Back</button>
-          <button class="btn-primary" data-action="finish">Start using WisprFlow Clipboard Injector</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="skip-tour" data-action="skip">Skip tour<kbd>esc</kbd></div>
 
   <script>
     const { ipcRenderer } = require('electron');
     let step = 1;
     const totalSteps = 4;
+    let axIsGranted = false;
+
+    const nextBtn = document.getElementById('btn-next');
+    const backBtn = document.getElementById('btn-back');
+
+    function updateChrome() {
+      document.querySelectorAll('#dots .dot').forEach((d, i) => {
+        d.classList.toggle('active', i === step - 1);
+        d.classList.toggle('done', i < step - 1);
+      });
+      backBtn.style.visibility = step === 1 ? 'hidden' : 'visible';
+      nextBtn.textContent =
+        step === 1 ? 'Got it' :
+        step === totalSteps ? 'Start using it' :
+        'Continue';
+      nextBtn.dataset.action = step === totalSteps ? 'finish' : 'next';
+      // Permission step: gate Continue on the grant.
+      if (step === 3 && !axIsGranted) nextBtn.setAttribute('disabled', '');
+      else nextBtn.removeAttribute('disabled');
+    }
 
     function showStep(n) {
       if (n < 1 || n > totalSteps) return;
+      const leaving = step;
       document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
-      const next = document.querySelector(`.panel[data-step="${n}"]`);
-      if (next) next.classList.add('active');
+      document.querySelector(`.panel[data-step="${n}"]`)?.classList.add('active');
       step = n;
+      updateChrome();
+
+      ipcRenderer.send('onboarding:spotlight', { show: n === 1 });
+      if (n === 2) startDemo(); else stopDemo();
       if (n === 3) ipcRenderer.send('onboarding:check-accessibility');
+      if (leaving === 3 && n !== 3) ipcRenderer.send('onboarding:ax-step-left');
     }
 
+    /* ----- Step 2 demo loop ----- */
+    let demoTimer = null;
+    let sceneIdx = 0;
+    const SCENE_MS = 3400;
+    function startDemo() {
+      stopDemo();
+      sceneIdx = -1;
+      advanceScene();
+      demoTimer = setInterval(advanceScene, SCENE_MS);
+    }
+    function advanceScene() {
+      sceneIdx = (sceneIdx + 1) % 3;
+      document.querySelectorAll('.scene').forEach((s) => {
+        const on = Number(s.dataset.scene) === sceneIdx;
+        s.classList.remove('on');
+        if (on) {
+          // reflow so per-scene keyframe animations restart every loop
+          void s.offsetWidth;
+          s.classList.add('on');
+        }
+      });
+    }
+    function stopDemo() {
+      if (demoTimer) clearInterval(demoTimer);
+      demoTimer = null;
+    }
+
+    /* ----- Actions ----- */
     document.body.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-action]');
-      if (!btn) return;
-      if (btn.hasAttribute('disabled')) return;
-      const action = btn.dataset.action;
-      switch (action) {
+      if (!btn || btn.hasAttribute('disabled')) return;
+      switch (btn.dataset.action) {
         case 'next':   showStep(step + 1); break;
         case 'back':   showStep(step - 1); break;
-        case 'skip':   ipcRenderer.send('onboarding:close'); break;
+        case 'skip':
         case 'finish': ipcRenderer.send('onboarding:close'); break;
-        case 'open-accessibility':  ipcRenderer.send('onboarding:open-accessibility'); break;
-        case 'check-accessibility': ipcRenderer.send('onboarding:check-accessibility'); break;
+        case 'open-accessibility': ipcRenderer.send('onboarding:open-accessibility'); break;
+        case 'restore': ipcRenderer.send('onboarding:restore'); break;
         case 'record-hotkey': ipcRenderer.send('onboarding:record-hotkey'); break;
       }
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') ipcRenderer.send('onboarding:close');
-      else if (e.key === 'ArrowRight' && step < totalSteps) showStep(step + 1);
+      else if (e.key === 'ArrowRight' && step < totalSteps && !(step === 3 && !axIsGranted)) showStep(step + 1);
       else if (e.key === 'ArrowLeft' && step > 1) showStep(step - 1);
     });
 
+    /* ----- IPC ----- */
     ipcRenderer.on('onboarding:init', (_e, payload) => {
       if (payload.hotkeyLabel) document.getElementById('hotkey-value').textContent = payload.hotkeyLabel;
-      positionTrayAndArrow(payload.trayBounds);
+      axIsGranted = !!payload.axGranted;
+      ipcRenderer.send('onboarding:spotlight', { show: true });
+      updateChrome();
     });
 
-    function positionTrayAndArrow(trayBounds) {
-      const faux = document.getElementById('faux-tray');
-      if (faux && trayBounds && trayBounds.width) {
-        const centerX = trayBounds.x + trayBounds.width / 2;
-        faux.style.left = centerX + 'px';
-      } else if (faux) {
-        // fallback: roughly where macOS puts status icons
-        faux.style.left = (window.innerWidth - 120) + 'px';
-      }
-      requestAnimationFrame(drawStep1Arrow);
-    }
+    ipcRenderer.on('onboarding:spotlight-unavailable', () => {
+      const note = document.getElementById('point-note');
+      if (note) note.textContent = '☝ Top-right of your screen, near the clock';
+    });
 
-    function drawStep1Arrow() {
-      const svg  = document.getElementById('step1-arrow');
-      const card = document.querySelector('.panel[data-step="1"] .card-bottom');
-      const tray = document.getElementById('faux-tray');
-      if (!svg || !card || !tray) return;
-
-      const cardRect = card.getBoundingClientRect();
-      const trayRect = tray.getBoundingClientRect();
-
-      const startX = cardRect.left + cardRect.width / 2;
-      const startY = cardRect.top - 12;
-      const endX   = trayRect.left + trayRect.width / 2;
-      const endY   = trayRect.bottom + 14;
-
-      const vh = window.innerHeight;
-      const c1x = startX + (endX - startX) * 0.25;
-      const c1y = startY - vh * 0.18;
-      const c2x = startX + (endX - startX) * 0.75;
-      const c2y = endY + vh * 0.20;
-
-      const pathD = `M ${startX} ${startY} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${endX} ${endY}`;
-      const tip = 9;
-      const head = `M ${endX - tip} ${endY + tip} L ${endX} ${endY} L ${endX + tip} ${endY + tip}`;
-
-      svg.innerHTML = `
-        <defs>
-          <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="3" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-          <linearGradient id="arrowGrad" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stop-color="#8cd2ff" stop-opacity="0.12"/>
-            <stop offset="100%" stop-color="#8cd2ff" stop-opacity="0.92"/>
-          </linearGradient>
-        </defs>
-        <path d="${pathD}" stroke="url(#arrowGrad)" stroke-width="2.5"
-              stroke-dasharray="6 6" stroke-linecap="round" fill="none" filter="url(#glow)"/>
-        <path d="${head}" stroke="#8cd2ff" stroke-width="2.5"
-              stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#glow)"/>
-      `;
-    }
-
-    window.addEventListener('resize', drawStep1Arrow);
-
-    ipcRenderer.on('onboarding:accessibility-state', (_e, { granted }) => {
-      const dot  = document.getElementById('ax-dot');
+    ipcRenderer.on('onboarding:ax-state', (_e, { granted }) => {
+      axIsGranted = granted;
+      const bulb = document.getElementById('ax-bulb');
       const text = document.getElementById('ax-text');
-      const nextBtn = document.getElementById('ax-next');
+      const sub = document.getElementById('ax-sub');
+      const check = document.getElementById('ax-check');
+      const openBtn = document.getElementById('ax-open');
       if (granted) {
-        dot.classList.add('granted');
-        text.classList.add('granted');
-        text.textContent = 'Granted — you\u2019re good to go';
-        if (nextBtn) {
-          nextBtn.removeAttribute('disabled');
-          nextBtn.style.opacity = '';
-          nextBtn.style.cursor = '';
-        }
+        bulb.classList.add('granted');
+        bulb.classList.remove('waiting');
+        text.textContent = 'Granted — you’re all set';
+        sub.textContent = 'Nothing else to do here.';
+        check.style.display = 'flex';
+        openBtn.style.display = 'none';
+        document.getElementById('pill-spinner').style.display = 'none';
+        document.getElementById('pill-check').style.display = 'flex';
+        document.getElementById('pill-title').textContent = 'Permission granted!';
+        document.getElementById('pill-sub').textContent = 'Bringing the tour back…';
       } else {
-        dot.classList.remove('granted');
-        text.classList.remove('granted');
-        text.textContent = 'Not granted yet — open System Settings and toggle WisprFlow Clipboard Injector on';
+        bulb.classList.remove('granted');
+        bulb.classList.add('waiting');
+        text.textContent = 'Not granted yet';
+        check.style.display = 'none';
+        openBtn.style.display = '';
       }
+      updateChrome();
+    });
+
+    ipcRenderer.on('onboarding:mode', (_e, { pill }) => {
+      document.body.classList.toggle('pill', pill);
     });
 
     ipcRenderer.on('onboarding:hotkey-captured', (_e, { label }) => {
-      const el = document.getElementById('hotkey-value');
-      if (el) {
-        el.textContent = label;
-        el.classList.remove('unbound');
-      }
+      document.getElementById('hotkey-value').textContent = label;
     });
   </script>
 </body>

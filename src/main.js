@@ -93,7 +93,11 @@ app.whenReady().then(() => {
   }
 });
 
+let onboardingOpen = false;
+
 function runOnboarding(markShown) {
+  if (onboardingOpen) return;
+  onboardingOpen = true;
   openOnboarding({
     keyListener,
     tray,
@@ -105,6 +109,7 @@ function runOnboarding(markShown) {
     },
     onAccessibilityChange: () => updateTray(),
   }).then(() => {
+    onboardingOpen = false;
     if (markShown && !settings.onboardingShown) {
       settings = settingsStore.setField(settings, 'onboardingShown', true);
     }
@@ -198,7 +203,7 @@ function updateTray() {
     { type: 'separator' },
     { label: 'Clear queue', click: () => { queue.clear(); updateTray(); } },
     { type: 'separator' },
-    { label: 'Welcome tour…', click: () => runOnboarding(false) },
+    { label: 'Replay onboarding…', click: () => runOnboarding(false) },
   );
 
   if (app.isPackaged) {

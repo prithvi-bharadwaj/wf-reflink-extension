@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  /* Click-through pointer window, positioned by main so that the query-param
+     targetX is the real tray icon's horizontal center at y=0. */
+  html, body {
+    margin: 0; padding: 0;
+    background: transparent;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    font-family: 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
+    pointer-events: none;
+  }
+  .halo {
+    position: fixed;
+    top: 1px;
+    width: 44px; height: 24px;
+    transform: translateX(-50%);
+    border: 3px solid #ffa946;
+    border-radius: 8px;
+    animation: haloPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes haloPulse {
+    0%, 100% { transform: translateX(-50%) scale(1); opacity: 1; }
+    50%      { transform: translateX(-50%) scale(1.22); opacity: 0.5; }
+  }
+  svg.arrow {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+  }
+  svg.arrow path {
+    stroke: #1a1a1a; stroke-width: 3; fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  svg.arrow .shaft {
+    stroke-dasharray: 200; stroke-dashoffset: 200;
+    animation: draw 0.8s 0.2s ease-out forwards;
+  }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .label {
+    position: fixed;
+    bottom: 12px;
+    transform: translateX(-50%);
+    background: #ffffeb;
+    border: 2px solid #1a1a1a;
+    border-radius: 9999px;
+    padding: 7px 16px;
+    font-size: 13px; font-weight: 700; color: #1a1a1a;
+    white-space: nowrap;
+    animation: bobIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes bobIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+</style>
+</head>
+<body>
+  <div class="halo" id="halo"></div>
+  <svg class="arrow" id="arrow"></svg>
+  <div class="label" id="label">It lives right here</div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const targetX = Number(params.get('targetX')) || Math.round(window.innerWidth / 2);
+    const trayW = Number(params.get('trayW')) || 30;
+    const trayH = Number(params.get('trayH')) || 24;
+
+    const halo = document.getElementById('halo');
+    halo.style.left = targetX + 'px';
+    halo.style.width = (trayW + 10) + 'px';
+    halo.style.height = (trayH - 2) + 'px';
+
+    // Label centered horizontally in the window, arrow curves from label top
+    // to just under the halo.
+    const label = document.getElementById('label');
+    const labelX = Math.round(window.innerWidth / 2);
+    label.style.left = labelX + 'px';
+
+    const startX = labelX;
+    const startY = window.innerHeight - 46;
+    const endX = targetX;
+    const endY = trayH + 10;
+    const c1x = startX + (endX - startX) * 0.1;
+    const c1y = startY - 34;
+    const c2x = endX - (endX - startX) * 0.1;
+    const c2y = endY + 30;
+    const tip = 7;
+    document.getElementById('arrow').innerHTML = `
+      <path class="shaft" d="M ${startX} ${startY} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${endX} ${endY}"/>
+      <path d="M ${endX - tip} ${endY + tip + 2} L ${endX} ${endY} L ${endX + tip} ${endY + tip + 2}"/>
+    `;
+  </script>
+</body>
+</html>
