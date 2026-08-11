@@ -12,7 +12,8 @@
     "dev": "NODE_ENV=development electron .",
     "build:icon": "node scripts/make-icon.js",
     "build:fnwatcher": "mkdir -p bin && swiftc -O scripts/fn-watcher.swift -o bin/wisprflow-clipboard-injector-fn-watcher",
-    "build": "node scripts/make-icon.js && npm run build:fnwatcher && npx @electron/packager . \"WisprFlow Clipboard Injector\" --platform=darwin --arch=arm64 --out=dist --overwrite --icon=icon.icns --asar.unpack=\"**/*.node\" --asar.unpackDir=bin",
+    "build:pbwatcher": "mkdir -p bin && swiftc -O scripts/pasteboard-watcher.swift -o bin/wisprflow-clipboard-injector-pasteboard-watcher",
+    "build": "node scripts/make-icon.js && npm run build:fnwatcher && npm run build:pbwatcher && npx @electron/packager . \"WisprFlow Clipboard Injector\" --platform=darwin --arch=arm64 --out=dist --overwrite --icon=icon.icns --asar.unpack=\"**/*.node\" --asar.unpackDir=bin",
     "release": "npm run build && cd dist && rm -f WisprFlow-Clipboard-Injector-arm64.zip && /usr/bin/ditto -c -k --keepParent \"WisprFlow Clipboard Injector-darwin-arm64/WisprFlow Clipboard Injector.app\" WisprFlow-Clipboard-Injector-arm64.zip && echo \"→ dist/WisprFlow-Clipboard-Injector-arm64.zip\"",
     "install:app": "npm run build && (osascript -e 'quit app \"WisprFlow Clipboard Injector\"' >/dev/null 2>&1 || true) && rm -rf \"/Applications/WisprFlow Clipboard Injector.app\" && /usr/bin/ditto \"dist/WisprFlow Clipboard Injector-darwin-arm64/WisprFlow Clipboard Injector.app\" \"/Applications/WisprFlow Clipboard Injector.app\" && open \"/Applications/WisprFlow Clipboard Injector.app\" && echo \"→ installed /Applications/WisprFlow Clipboard Injector.app\"",
     "test": "node --test tests/*.test.js"
