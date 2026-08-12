@@ -10,6 +10,9 @@
   "scripts": {
     "start": "electron .",
     "dev": "NODE_ENV=development electron .",
+    "prestart": "npm run build:helpers",
+    "predev": "npm run build:helpers",
+    "build:helpers": "command -v swiftc >/dev/null 2>&1 && npm run build:fnwatcher && npm run build:pbwatcher || echo 'swiftc not found — skipping Swift helpers (app falls back to polling)'",
     "build:icon": "node scripts/make-icon.js",
     "build:fnwatcher": "mkdir -p bin && swiftc -O scripts/fn-watcher.swift -o bin/wisprflow-clipboard-injector-fn-watcher",
     "build:pbwatcher": "mkdir -p bin && swiftc -O scripts/pasteboard-watcher.swift -o bin/wisprflow-clipboard-injector-pasteboard-watcher",
