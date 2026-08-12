@@ -1,22 +1,59 @@
 const { clipboard } = require('electron');
+const { PasteboardWatcher } = require('./pasteboard-watcher');
 
+// Detects clipboard changes without hammering the pasteboard. The naive
+// approach — readImage() + toDataURL() on every poll — PNG-encodes the whole
+// clipboard image 10×/sec whenever one is present, pinning a core (and
+// pboard) until the next copy. Instead:
+//
+//  - Normal path: the Swift helper polls NSPasteboard.changeCount (a plain
+//    counter read, no data copied) and we read contents once per actual copy.
+//  - Fallback (helper not built — dev runs — or died): poll a cheap
+//    signature (available formats + text) and only touch image bytes when it
+//    moves. Known gap: two consecutive image-only copies with identical text
+//    produce the same signature and the second is missed; the helper path
+//    doesn't have this gap.
 class ClipboardEngine {
-  constructor({ intervalMs = 100, onClipboardChange }) {
+  constructor({ intervalMs = 100, onClipboardChange, watcher } = {}) {
     this.intervalMs = intervalMs;
     this.onClipboardChange = onClipboardChange;
     this.timer = null;
+    this.running = false;
+    this.watcherUp = false;
     this.lastText = clipboard.readText();
     this.lastImage = clipboard.readImage()?.toDataURL() || '';
+    this.lastSig = this._signature();
+
+    this.watcher = watcher !== undefined ? watcher : new PasteboardWatcher();
+    this.watcher?.on('changed', () => {
+      if (this.running) this._check();
+    });
+    this.watcher?.on('failed', () => {
+      this.watcherUp = false;
+      if (this.running && !this.timer) this._startTimer();
+    });
   }
 
   start() {
-    if (this.timer) return;
-    this.timer = setInterval(() => this._poll(), this.intervalMs);
+    if (this.running) return;
+    this.running = true;
+    if (!this.watcherUp) this.watcherUp = !!this.watcher?.start();
+    if (!this.watcherUp) this._startTimer();
   }
 
+  // Pause only: the helper process stays alive so the per-paste stop/start
+  // cycle in paster.js doesn't respawn it. Callers resync() before restarting.
   stop() {
+    this.running = false;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+  }
+
+  // Full teardown for app quit.
+  shutdown() {
+    this.stop();
+    this.watcher?.stop();
+    this.watcherUp = false;
   }
 
   // Reset the baseline to match the current system clipboard. Call this after
@@ -25,9 +62,30 @@ class ClipboardEngine {
   resync() {
     this.lastText = clipboard.readText();
     this.lastImage = clipboard.readImage()?.toDataURL() || '';
+    this.lastSig = this._signature();
   }
 
-  _poll() {
+  _startTimer() {
+    if (this.timer) return;
+    this.timer = setInterval(() => this._pollFallback(), this.intervalMs);
+  }
+
+  // Cheap change detector for the fallback path: the format list and text are
+  // small pasteboard queries; neither touches image bytes.
+  _signature() {
+    return clipboard.availableFormats().join(',') + '\u0000' + clipboard.readText();
+  }
+
+  _pollFallback() {
+    const sig = this._signature();
+    if (sig === this.lastSig) return;
+    this.lastSig = sig;
+    this._check();
+  }
+
+  // Read the clipboard for real and emit if it differs from the baseline.
+  // Only runs when a cheap signal said something changed.
+  _check() {
     const text = clipboard.readText();
     const image = clipboard.readImage();
     const imageData = image && !image.isEmpty() ? image.toDataURL() : '';

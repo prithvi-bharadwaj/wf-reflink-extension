@@ -363,7 +363,7 @@ app.on('will-quit', () => {
   stopWaitingAnim();
   keyListener?.stop();
   triggers?.stop();
-  engine?.stop();
+  engine?.shutdown();
   counterWindow.destroy();
   if (wisprPollTimer) clearInterval(wisprPollTimer);
 });
