@@ -26,7 +26,11 @@ class ClipboardEngine {
 
     this.watcher = watcher !== undefined ? watcher : new PasteboardWatcher();
     this.watcher?.on('changed', () => {
-      if (this.running) this._check();
+      // changeCount is authoritative: someone *wrote* to the pasteboard. Pass
+      // trusted=true so content identical to our baseline still counts — a
+      // ⌘X of text that was already on the clipboard (cut back something you
+      // pasted earlier) is a real copy the user expects to become a ref.
+      if (this.running) this._check(true);
     });
     this.watcher?.on('failed', () => {
       this.watcherUp = false;
@@ -63,6 +67,7 @@ class ClipboardEngine {
     this.lastText = clipboard.readText();
     this.lastImage = clipboard.readImage()?.toDataURL() || '';
     this.lastSig = this._signature();
+    this._resyncAt = Date.now();
   }
 
   _startTimer() {
@@ -83,15 +88,24 @@ class ClipboardEngine {
     this._check();
   }
 
-  // Read the clipboard for real and emit if it differs from the baseline.
-  // Only runs when a cheap signal said something changed.
-  _check() {
+  // Read the clipboard for real and emit. Only runs when a cheap signal said
+  // something changed. `trusted` means the signal was a changeCount bump —
+  // a guaranteed pasteboard write — so identical content still fires (⌘X of
+  // text that already matched the clipboard). The fallback poll can't tell a
+  // rewrite from no-op, so it keeps requiring the content to differ.
+  _check(trusted = false) {
+    // The helper notices our own paster's clipboard writes up to a poll tick
+    // (~100ms) late; a resync happens right before we resume. Anything that
+    // still matches the fresh baseline that soon after is our own echo (or a
+    // pre-session copy that resync deliberately retired), not a user copy.
+    if (trusted && Date.now() - (this._resyncAt || 0) < 250) trusted = false;
+
     const text = clipboard.readText();
     const image = clipboard.readImage();
     const imageData = image && !image.isEmpty() ? image.toDataURL() : '';
 
-    const textChanged = text && text !== this.lastText;
-    const imageChanged = imageData && imageData !== this.lastImage;
+    const textChanged = text && (trusted || text !== this.lastText);
+    const imageChanged = imageData && (trusted || imageData !== this.lastImage);
 
     if (!textChanged && !imageChanged) return;
 
