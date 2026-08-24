@@ -26,7 +26,11 @@ class ClipboardEngine {
 
     this.watcher = watcher !== undefined ? watcher : new PasteboardWatcher();
     this.watcher?.on('changed', () => {
-      if (this.running) this._check();
+      // changeCount is authoritative: someone *wrote* to the pasteboard. Pass
+      // trusted=true so content identical to our baseline still counts — a
+      // ⌘X of text that was already on the clipboard (cut back something you
+      // pasted earlier) is a real copy the user expects to become a ref.
+      if (this.running) this._check(true);
     });
     this.watcher?.on('failed', () => {
       this.watcherUp = false;
@@ -37,6 +41,13 @@ class ClipboardEngine {
   start() {
     if (this.running) return;
     this.running = true;
+    // Echo guard for the paster's stop → write clipboard → resync → start
+    // cycle: the helper notices those writes up to a poll tick (~100ms) after
+    // we resume, and such an event must not become a phantom ref. Guarding
+    // here — not in resync() — matters: session start resyncs WITHOUT writing
+    // the clipboard, and a real cut in the first 250ms of a session must
+    // still count.
+    this._resumedAt = Date.now();
     if (!this.watcherUp) this.watcherUp = !!this.watcher?.start();
     if (!this.watcherUp) this._startTimer();
   }
@@ -83,15 +94,23 @@ class ClipboardEngine {
     this._check();
   }
 
-  // Read the clipboard for real and emit if it differs from the baseline.
-  // Only runs when a cheap signal said something changed.
-  _check() {
+  // Read the clipboard for real and emit. Only runs when a cheap signal said
+  // something changed. `trusted` means the signal was a changeCount bump —
+  // a guaranteed pasteboard write — so identical content still fires (⌘X of
+  // text that already matched the clipboard). The fallback poll can't tell a
+  // rewrite from no-op, so it keeps requiring the content to differ.
+  _check(trusted = false) {
+    // Right after resuming from a paster pause, an event matching the fresh
+    // baseline is our own paste echo, not a user copy — fall back to the
+    // content compare for it.
+    if (trusted && Date.now() - (this._resumedAt || 0) < 250) trusted = false;
+
     const text = clipboard.readText();
     const image = clipboard.readImage();
     const imageData = image && !image.isEmpty() ? image.toDataURL() : '';
 
-    const textChanged = text && text !== this.lastText;
-    const imageChanged = imageData && imageData !== this.lastImage;
+    const textChanged = text && (trusted || text !== this.lastText);
+    const imageChanged = imageData && (trusted || imageData !== this.lastImage);
 
     if (!textChanged && !imageChanged) return;
 
