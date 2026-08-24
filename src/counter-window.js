@@ -103,7 +103,11 @@ function update({ texts = 0, imgs = 0, visible = false }) {
     hideTimer = null;
   }
 
-  if (visible && !w.isVisible() && !showing) {
+  // Relocate on the *logical* rising edge, not physical visibility: a new
+  // session that starts within the 520ms hide-fade still finds the window
+  // on screen, and checking isVisible() would skip the move — leaving the
+  // pill on the previous session's monitor.
+  if (visible && !lastVisible && !showing) {
     showing = true;
     targetDisplay().then((display) => {
       showing = false;
@@ -111,7 +115,7 @@ function update({ texts = 0, imgs = 0, visible = false }) {
       const { x, y } = pillPosition(display);
       w.setPosition(x, y);
       // Re-check: a hide may have landed during the async locate.
-      if (lastVisible) w.showInactive();
+      if (lastVisible && !w.isVisible()) w.showInactive();
     });
   }
 
